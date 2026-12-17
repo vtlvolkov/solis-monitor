@@ -91,6 +91,9 @@ class ControlClient:
     def test_mqtt(self, body: dict) -> tuple[int, dict]:
         return self._call("POST", "/mqtt/test", body, timeout=15)        # the poller waits up to 5 s for the broker
 
+    def system_health(self) -> tuple[int, dict]:
+        return self._call("GET", "/system-health", timeout=10)
+
     def inverter_address(self) -> tuple[int, dict]:
         return self._call("GET", "/inverter")
 

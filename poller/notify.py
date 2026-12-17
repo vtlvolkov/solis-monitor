@@ -51,6 +51,8 @@ class Telegram:
         self.post = post or self._post
         self.retries, self.backoff_s = retries, backoff_s
         self.q: queue.Queue = queue.Queue(maxsize=100)
+        self.last_error: str | None = None       # why the last message could not be sent; cleared by the next one that is
+        self.last_sent: float | None = None
         if self.enabled:
             threading.Thread(target=self._run, daemon=True, name="telegram").start()
 
@@ -74,10 +76,18 @@ class Telegram:
             for attempt in range(self.retries):
                 try:
                     self.post(text)
+                    self.last_error, self.last_sent = None, time.time()
                     break
                 except Exception as exc:
+                    self.last_error = (str(exc).splitlines() or [type(exc).__name__])[0][:200]
                     log.warning("telegram send failed (%d/%d): %s", attempt + 1, self.retries, exc)
                     time.sleep(self.backoff_s * (attempt + 1))
+
+    def status(self) -> dict:
+        """For the System health card: set up or not, and whether the last message went out."""
+        sent = self.last_sent
+        return {"enabled": self.enabled, "error": self.last_error,
+                "last_sent_age_s": None if sent is None else round(max(0.0, time.time() - sent))}
 
     def _post(self, text: str) -> None:
         data = urllib.parse.urlencode({"chat_id": self.chat_id, "text": text,

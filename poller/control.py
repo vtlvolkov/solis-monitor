@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 import downsample
 import forecast
+import health
 import mqtt
 import outages
 import rawread
@@ -164,6 +165,9 @@ class Controller:
         self.downsampler = None                      # downsample.Downsampler, for the oldest readings
         self.addresses = None                        # address.AddressStore, set by poller.main
         self.poll_status = None                      # address.PollStatus, set by poller.main
+        self.poll_stats = None                       # health.PollStats, set by poller.main
+        self.database = None                         # health.Database (its size on disk), set by poller.main
+        self.telegram = None                         # notify.Telegram, set by poller.main
         self.poll_interval = 10.0
         self.scan_lock = threading.Lock()            # one network scan at a time
         self._settings_cache = None                  # last settings() result, for /settings/cached
@@ -403,6 +407,10 @@ class Controller:
         if not self.poll_status:
             return {"alive": True}
         return self.poll_status.health(self.poll_interval)
+
+    def system_health(self) -> dict:
+        """What the System health card shows (Settings -> System): numbers only, the page decides what is fine."""
+        return health.report(self, data_dir=os.environ.get("DATA_DIR", "/data"))
 
     def inverter_address(self) -> dict:
         if self.addresses is None:

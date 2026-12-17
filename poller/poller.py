@@ -27,6 +27,7 @@ import device
 import downsample
 import faults
 import forecast
+import health
 import mqtt
 import notify
 import outages
@@ -174,6 +175,7 @@ class Inverter:
         self.client = ModbusTcpClient(host or "invalid", port=port, timeout=3)
         self.lock = threading.Lock()
         self._last = 0.0
+        self.timing = None                   # called with the seconds each answered request took (health.PollStats.request)
 
     def reconfigure(self, host, port, unit) -> bool:
         """Point the connection at another logger (an address saved from the Settings page); True if it changed."""
@@ -204,11 +206,15 @@ class Inverter:
                 raise ConnectionError("no inverter address is set")
             if not self.client.connected and not self.client.connect():
                 raise ConnectionError(f"cannot connect to {self.host}:{self.port}")
+            began = time.monotonic()
             try:
                 yield self.client
             except Exception:
                 self.client.close()          # force a clean reconnect next time
                 raise
+            else:
+                if self.timing:
+                    self.timing(time.monotonic() - began)
             finally:
                 self._last = time.monotonic()
 
@@ -283,6 +289,8 @@ def main():
     here = addresses.value()
     inv = Inverter(here["host"], here["port"], here["unit"])
     status = address.PollStatus()
+    stats = health.PollStats()                    # for Settings -> System -> System health
+    inv.timing = stats.request
 
     def audit(action, **fields):
         log.warning("CONTROL %s %s", action, fields)
@@ -297,6 +305,8 @@ def main():
     ctl = control.Controller(inv, control.Config(), audit=audit)
     ctl.addresses, ctl.poll_status, ctl.poll_interval = addresses, status, POLL_INTERVAL
     ctl.retention_store, ctl.downsampler = retention, downsampler
+    ctl.poll_stats, ctl.database = stats, health.Database(INFLUX_URL)
+    health.run_in_background(stop, ctl.database, downsampler)
     ctl.devices = device.DeviceReader(inv, ttl=90, capacity=device.CapacityStore(
         os.getenv("CAPACITY_FILE", "/data/battery-capacity.json"), os.getenv("BATTERY_CAPACITY_KWH")))
     server = api.serve(ctl)
@@ -326,6 +336,7 @@ def main():
             return d["battery"]["capacity_kwh"], d["backup"]["eps_dod_pct"]
         return None
     alerts = notify.from_env(battery_for_runtime)
+    ctl.telegram = alerts.telegram
 
     # The planned outage schedule (Yasno): fetched every 15 min while a source is set; Telegram warnings from it
     latest: dict = {}
@@ -409,6 +420,7 @@ def main():
             vals = inv.snapshot()
         except Exception as exc:  # keep polling through network blips / reboots
             status.failed(exc)
+            stats.poll(False)
             failures += 1
             if failures == 1 or failures % 30 == 0:
                 log.warning("Poll failed (%d in a row): %s", failures, exc)
@@ -419,6 +431,7 @@ def main():
             log.info("Recovered after %d failed polls", failures)
         failures = 0
         status.ok()
+        stats.poll(True)
         alerts.poll_ok()
 
         point = Point("solis").tag("host", inv.host)
@@ -450,8 +463,10 @@ def main():
             alerts.clock_drift(device.clock_drift_s(d["inverter"]["clock"], d["read_at"], ctl.cfg.tz), d["read_at"])
         try:
             writer.write(bucket=INFLUX_BUCKET, record=records)
+            stats.write()
         except Exception as exc:
             log.warning("InfluxDB write failed: %s", exc)
+            stats.write(exc)
         stop.wait(max(0.0, POLL_INTERVAL - (time.monotonic() - started)))
 
     server.shutdown()

@@ -146,6 +146,7 @@ class Downsampler:
         self._raw_days = raw_days                          # days of 10-second readings kept (0 = all), or a callable for them
         self.backfilled_to: datetime | None = None         # the oldest day done, for the log and the tests
         self._info: tuple[float, dict] = (-1e9, {})
+        self._task: dict | None = None                     # the task's state as last read (refresh_task_state)
 
     @property
     def raw_days(self) -> int:
@@ -166,6 +167,34 @@ class Downsampler:
             info = {"raw_first": None, "agg_first": None}
         self._info = (self.clock(), info)
         return info
+
+    def task_state(self) -> dict | None:
+        """The task as InfluxDB itself reported it at the last refresh_task_state(), for the System health card:
+        {found, status, last_run_status, last_run_error, last_run_age_s, error}; None before the first one. It never
+        asks InfluxDB itself, so a database that hangs cannot hold up the card."""
+        state = self._task
+        if state is None:
+            return None
+        done = state["last_run_at"]
+        return {**{k: v for k, v in state.items() if k != "last_run_at"},
+                "last_run_age_s": None if done is None else round(max(0.0, self.clock() - done))}
+
+    def refresh_task_state(self) -> None:
+        """Ask InfluxDB for the task (health.run_in_background, once a minute). `error` = InfluxDB did not answer."""
+        state = {"found": False, "status": None, "last_run_status": None, "last_run_error": None, "last_run_at": None, "error": None}
+        try:
+            found = self.client.tasks_api().find_tasks(name=TASK_NAME)
+            if found:
+                task = found[0]
+                done = getattr(task, "latest_completed", None)          # the minute the last finished run was scheduled for
+                error = getattr(task, "last_run_error", None)
+                state.update(found=True, status=task.status, last_run_status=getattr(task, "last_run_status", None),
+                             last_run_error=str(error)[:200] if error else None,
+                             last_run_at=done.timestamp() if isinstance(done, datetime) else None)
+        except Exception as exc:
+            log.debug("downsampling: could not read the task's state: %s", exc)
+            state["error"] = (str(exc).splitlines() or [type(exc).__name__])[0][:200]
+        self._task = state
 
     # ---------------------------------------------------------------- the bucket and the task
     def ensure(self) -> bool:

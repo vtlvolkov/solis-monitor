@@ -164,6 +164,8 @@ Updates only ever install tagged releases, never unreleased code, and your setti
 
 ## Troubleshooting
 
+**Start with Settings → System → System health.** It shows in one place whether the inverter answers (and how many readings were missed in the last day), how fast the logger responds, whether the database takes the readings, how big it is and how much disk is left, whether the 1-minute averages are kept up, when the last backup was made, and whether Telegram, MQTT, the outage schedule and the solar forecast work. Anything to look at is amber or red, with the reason under it.
+
 **The pill says Offline, or there are no numbers.** The poller cannot reach the inverter's data logger. Check `solis-monitor logs poller`:
 - `cannot connect` or `No route to host`: the address is wrong, or the logger is off the network. Open **Settings → General → Inverter connection**, fix the address (or press **Find inverter**) and **Save**: no restart is needed.
 - It connects but keeps timing out: **the logger accepts one connection at a time.** Stop anything else that reads it (Home Assistant, another monitor, a second copy of this stack), wait a minute and look again.

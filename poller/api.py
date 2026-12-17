@@ -70,7 +70,7 @@ def make_handler(ctl: Controller):
                 return self._send(200 if h["alive"] else 503, h)
             routes = {"/settings": ctl.settings, "/settings/cached": ctl.cached_settings,
                       "/device": ctl.devices and ctl.devices.read, "/battery-capacity": ctl.battery_capacity, "/retention": ctl.retention,
-                      "/inverter": ctl.inverter_address, "/mqtt": ctl.mqtt_config,
+                      "/inverter": ctl.inverter_address, "/mqtt": ctl.mqtt_config, "/system-health": ctl.system_health,
                       "/outages": ctl.outage_schedule, "/outages/config": ctl.outage_config,
                       "/forecast": ctl.solar_forecast, "/forecast/hours": ctl.solar_forecast_hours, "/forecast/config": ctl.forecast_config,
                       "/outages/groups": lambda: ctl.outage_groups(q.get("source")),

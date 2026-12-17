@@ -5,6 +5,7 @@ import { BackupCard } from '../components/BackupCard';
 import { CapacityCard } from '../components/CapacityCard';
 import { DebugCard } from '../components/DebugCard';
 import { InverterCard } from '../components/InverterCard';
+import { HealthCard } from '../components/HealthCard';
 import { LoginCard } from '../components/LoginCard';
 import { MqttCard } from '../components/MqttCard';
 import { OutageSourceCard } from '../components/OutageSourceCard';
@@ -503,6 +504,7 @@ export function Settings({ live, now }: { live: LiveState; now: number }) {
             <UpdateCard />
             <LoginCard />
           </div>
+          <HealthCard />
           <div class="settings-row">
             <RetentionCard />
             <MqttCard />
