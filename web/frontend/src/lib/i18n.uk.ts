@@ -2,6 +2,32 @@
 // match the key. Strings that come from the poller (fault and status names) are included too.
 // A missing key falls back to English, see i18n.test.ts for the checks.
 export const UK: Record<string, string> = {
+  // --- night-charging cards (PROTOTYPE)
+  "Battery savings": "Економія від батареї",
+  "What charging at the night rate and using it in the day zone saved.": "Скільки заощадила зарядка за нічним тарифом і використання цієї енергії вдень.",
+  "Night charge plan": "План нічної зарядки",
+  "How far to charge tonight to get through tomorrow’s day zone.": "До скількох відсотків зарядити вночі, щоб вистачило на денну зону завтра.",
+  "{kwh} kWh moved to the night rate": "{kwh} кВт·год перенесено на нічний тариф",
+  "Saved per day, last 14 days": "Економія за день, останні 14 днів",
+  "14 days ago": "14 днів тому",
+  "Charged at the night rate today": "Заряджено за нічним тарифом сьогодні",
+  "Used from the battery in the day zone": "Взято з батареї в денній зоні",
+  "Day rate minus night rate": "Різниця денного й нічного тарифів",
+  "Charge to {soc}% tonight": "Зарядіть до {soc}% цієї ночі",
+  "Night rate {start}–{end}, {price} {cur}/{u}": "Нічний тариф {start}–{end}, {price} {cur}/{u}",
+  "floor": "мінімум",
+  "schedule {soc}%": "розклад {soc}%",
+  "outage needs {soc}%": "на відключення {soc}%",
+  "today": "сьогодні",
+  "Since {date}": "З {date}",
+  "Tomorrow’s day zone usually needs {need} kWh; {soc}% gives {give} kWh above the floor.": "Денна зона завтра зазвичай потребує {need} кВт·год; {soc}% дає {give} кВт·год понад мінімум.",
+  "Your schedule now charges to": "Ваш розклад зараз заряджає до",
+  "charged to {soc}%, empty at {time}": "заряджено до {soc}%, розряджено о {time}",
+  "charged to {soc}%, lasted the day": "заряджено до {soc}%, вистачило на день",
+  "Bought at the day rate after that": "Куплено за денним тарифом після цього",
+  "Planned outage {date} {start}–{end}": "Планове відключення {date} {start}–{end}",
+  "needs {soc}% at its start": "на початок потрібно {soc}%",
+  "A suggestion only: nothing is changed on the inverter. Set the charge target in Settings → Schedule.": "Лише порада: на інверторі нічого не змінюється. Ціль зарядки задається в Налаштування → Розклад.",
   // --- solar forecast (Overview card, Settings card, Charts)
   "Solar forecast": "Прогноз сонця",
   "What the panels should make today, tomorrow and the day after, by the hour.": "Скільки мають виробити панелі сьогодні, завтра й післязавтра, погодинно.",
