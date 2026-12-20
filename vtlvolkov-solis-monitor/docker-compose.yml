@@ -11,7 +11,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   influxdb:
-    image: influxdb:2.7@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
+    image: influxdb:2.8@sha256:e6d293bedc5800bc5f7f61af6335d90a355c78be88fa41e591431ff44df553a5
     restart: on-failure
     environment:
       DOCKER_INFLUXDB_INIT_MODE: setup

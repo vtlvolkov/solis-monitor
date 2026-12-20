@@ -2,9 +2,10 @@
 """Point the Umbrel app at a release: `deploy/umbrel/update-app.py v0.1.12 [--notes "...", can be several lines] [--refresh-influx]`.
 
 Umbrel wants every image pinned by the digest of its multi-arch index, so this looks the digests up in the registries
-(ghcr.io for our two images, Docker Hub for InfluxDB with --refresh-influx), checks that amd64 and arm64 are both there,
+(ghcr.io for our two images, Docker Hub for InfluxDB), checks that amd64 and arm64 are both there,
 then rewrites the images in vtlvolkov-solis-monitor/docker-compose.yml and `version:` (and optionally `releaseNotes:`)
-in umbrel-app.yml. Commit the result and push it: umbrelOS offers the update once it sees the new version on main.
+in umbrel-app.yml. InfluxDB follows the tag of the main docker-compose.yml (Dependabot bumps it there): its digest is
+looked up again when that tag changed, or always with --refresh-influx. Commit the result and push it: umbrelOS offers the update once it sees the new version on main.
 """
 import argparse
 import json
@@ -48,11 +49,19 @@ def need_both(what, platforms):
         sys.exit(f"{what} is not built for both amd64 and arm64 (found: {', '.join(platforms) or 'nothing'})")
 
 
+def influx_tag() -> str:
+    """The InfluxDB tag of the main docker-compose.yml, which the Umbrel app follows."""
+    m = re.search(r"(?m)^\s*image: influxdb:(\S+)\s*$", (ROOT / "docker-compose.yml").read_text())
+    if not m:
+        sys.exit("no influxdb image in the main docker-compose.yml")
+    return m.group(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tag", help="release tag, e.g. v0.1.12")
     ap.add_argument("--notes", help="releaseNotes for umbrelOS's update dialog (default: keep as is)")
-    ap.add_argument("--refresh-influx", action="store_true", help="also re-pin influxdb:2.7 to its newest digest")
+    ap.add_argument("--refresh-influx", action="store_true", help="re-pin InfluxDB to its tag's newest digest even if the tag is unchanged")
     a = ap.parse_args()
     if not re.fullmatch(r"v\d+\.\d+\.\d+", a.tag):
         sys.exit("the tag must look like v1.2.3 (test releases with a suffix are not for the store)")
@@ -66,13 +75,15 @@ def main():
         if n != 1:
             sys.exit(f"expected one {name} image line in docker-compose.yml, found {n}")
         print(f"{name}: {a.tag}@{digest}  ({', '.join(platforms)})")
-    if a.refresh_influx:
-        digest, platforms = hub("influxdb", "2.7")
-        need_both("influxdb:2.7", platforms)
-        compose, n = re.subn(r"(image: influxdb:2\.7)@sha256:[0-9a-f]{64}", rf"\g<1>@{digest}", compose)
-        if n != 1:
-            sys.exit(f"expected one influxdb image line in docker-compose.yml, found {n}")
-        print(f"influxdb: 2.7@{digest}  ({', '.join(platforms)})")
+    tag = influx_tag()
+    pinned = re.search(r"image: influxdb:(\S+)@sha256:[0-9a-f]{64}", compose)
+    if not pinned:
+        sys.exit("expected an influxdb image pinned by digest in docker-compose.yml")
+    if a.refresh_influx or pinned.group(1) != tag:
+        digest, platforms = hub("influxdb", tag)
+        need_both(f"influxdb:{tag}", platforms)
+        compose = compose[:pinned.start()] + f"image: influxdb:{tag}@{digest}" + compose[pinned.end():]
+        print(f"influxdb: {tag}@{digest}  ({', '.join(platforms)})")
     (APP / "docker-compose.yml").write_text(compose)
 
     manifest = (APP / "umbrel-app.yml").read_text()
