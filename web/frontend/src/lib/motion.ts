@@ -8,7 +8,7 @@ export function prefersReducedMotion(): boolean {
 export function useTweened(target: number | null | undefined, ms = 900): number | null {
   const [value, setValue] = useState<number | null>(target ?? null);
   const fromRef = useRef<number | null>(target ?? null);
-  const frame = useRef<number>();
+  const frame = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (target == null || !Number.isFinite(target)) {
