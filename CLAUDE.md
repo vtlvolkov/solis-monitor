@@ -69,4 +69,5 @@ This repository is also an Umbrel community store: `umbrel-app-store.yml` (id `v
 ## Changing things
 
 - **New register**: add it to `REGISTERS` in `poller/poller.py` (registers are 0-based input-register addresses; `u32`/`s32` span two registers, high word first) **and** to `FIELDS` in `web/backend/app/validation.py`, or the API won't accept or return it.
+- **Dependencies**: `.github/dependabot.yml` (pip, npm, Dockerfiles, compose, Actions, Gradle; grouped, 7-day cooldown). It deliberately skips new Python minors and Node/InfluxDB majors and the Umbrel compose (the release job pins that); change those by hand, together with CI.
 - `INFLUX_RETENTION` and other `DOCKER_INFLUXDB_INIT_*` values only apply on the first start of a fresh volume.
