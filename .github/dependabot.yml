@@ -1,0 +1,117 @@
+# Dependabot version updates. Every PR runs the full test workflow (ruff, pytest, vitest,
+# the installer tests); nothing deploys from main, so a merged bump reaches a site only
+# with the next tagged release.
+#
+# `cooldown` waits a week after a release before proposing it (a yanked or compromised
+# version is usually caught by then): a release can write inverter settings.
+version: 2
+
+updates:
+  # Python: poller and web backend. requirements*.txt use ranges (>=, <next major),
+  # and every image build installs the newest version inside them, so a PR is only
+  # needed when a new version falls outside a range (e.g. pymodbus 4, mcp 2).
+  - package-ecosystem: pip
+    directories:
+      - /poller
+      - /web/backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Kyiv
+    versioning-strategy: increase-if-necessary
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps(python)"
+    groups:
+      python:
+        update-types: [minor, patch]
+
+  # Frontend (package-lock.json).
+  - package-ecosystem: npm
+    directory: /web/frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Kyiv
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps(npm)"
+    ignore:
+      # Follows the Node major of web/Dockerfile (node:22-alpine), bumped together by hand.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # The build/test toolchain moves together, majors included.
+      vite:
+        patterns: ["vite", "vitest", "@vitest/*", "@preact/preset-vite"]
+      npm:
+        update-types: [minor, patch]
+
+  # Base images in the Dockerfiles (poller, web, Android build).
+  - package-ecosystem: docker
+    directories:
+      - /poller
+      - /web
+      - /android
+    schedule:
+      interval: monthly
+      timezone: Europe/Kyiv
+    commit-message:
+      prefix: "deps(docker)"
+    ignore:
+      # The Python version is also pinned in CI (test.yml) and the dev commands in
+      # CLAUDE.md; moving to a new Python is a deliberate change, not a bot PR.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Node: stays on the LTS line chosen by hand (see @types/node above).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    groups:
+      docker:
+        patterns: ["*"]
+
+  # docker-compose.yml: only InfluxDB has a fixed tag. Its 3.x is a different product
+  # (no Flux, no tasks), never an update. The Umbrel app's compose is not listed: the
+  # release job pins its images (deploy/umbrel/update-app.py, --refresh-influx).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Kyiv
+    commit-message:
+      prefix: "deps(compose)"
+    ignore:
+      - dependency-name: influxdb
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions: one PR for all of them.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Kyiv
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Android TV app (Gradle plugins). Built by hand only, so monthly and one PR.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+      timezone: Europe/Kyiv
+    commit-message:
+      prefix: "deps(android)"
+    groups:
+      android:
+        patterns: ["*"]
