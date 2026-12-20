@@ -106,7 +106,7 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
 
     # ------------------------------------------------------------------ MCP (read-only, for agents)
     if s.mcp_token:
-        from .mcp_server import DataApi, build_mcp
+        from .mcp_server import DataApi, build_mcp, http_app
 
         async def mcp_history(fields, rng, every, agg):
             return await api["history"](",".join(fields), rng, every, agg)
@@ -115,7 +115,7 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
             live=api["live"], history=mcp_history, events=lambda d: api["events"](d),
             energy_summary=api["energy_summary"], cost=api["cost"],
             devices=lambda: ctx.poller(control.devices), schedule=lambda: ctx.poller(control.cached_settings)))
-        app.router.routes.extend(mcp.streamable_http_app().routes)   # before the static mount below
+        app.router.routes.extend(http_app(mcp).routes)   # before the static mount below
         mcp_state["manager"] = mcp.session_manager
 
     # ------------------------------------------------------------------ frontend
