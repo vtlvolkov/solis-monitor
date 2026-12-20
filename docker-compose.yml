@@ -1,6 +1,6 @@
 services:
   influxdb:
-    image: influxdb:2.7
+    image: influxdb:2.8
     container_name: solis-influxdb
     restart: unless-stopped
     # No published port: only the poller and web services reach it, over the Docker network.
