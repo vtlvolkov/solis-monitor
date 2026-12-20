@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
@@ -59,11 +59,18 @@ def _runtime_h(soc, floor, capacity_kwh, load_w):
     return round(capacity_kwh * max(0.0, soc - floor) / 100 / (load_w / 1000), 1)
 
 
-def build_mcp(api: DataApi) -> FastMCP:
-    mcp = FastMCP(
-        "solis", instructions=INSTRUCTIONS, stateless_http=True, json_response=True, streamable_http_path="/mcp",
+def http_app(mcp: MCPServer):
+    """The Starlette app serving `mcp` at /mcp: stateless JSON answers, no server-to-client channel. DNS
+    rebinding protection is off because the server sits behind its own bearer token and any Host header
+    (LAN IP, Umbrel proxy, Tailscale name) is legitimate."""
+    return mcp.streamable_http_app(
+        stateless_http=True, json_response=True, streamable_http_path="/mcp",
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
+
+
+def build_mcp(api: DataApi) -> MCPServer:
+    mcp = MCPServer("solis", instructions=INSTRUCTIONS)
 
     @mcp.tool(annotations=READ_ONLY)
     async def get_status() -> dict:

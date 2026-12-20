@@ -8,8 +8,8 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install ruff==0.17.5
       - run: ruff check poller web/backend                    # each has its own ruff.toml
@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: poller } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
@@ -29,8 +29,8 @@ jobs:
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: web/backend } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
@@ -39,8 +39,8 @@ jobs:
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: web/frontend } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: "22", cache: npm, cache-dependency-path: web/frontend/package-lock.json }
       - run: npm ci
       - run: npm test
@@ -49,14 +49,14 @@ jobs:
   installer:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: shellcheck -S warning install.sh deploy/solis-monitor deploy/tests/test-install.sh
       - run: bash deploy/tests/test-install.sh
 
   umbrel:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: pip install pyyaml
       - run: python3 deploy/tests/check-umbrel-app.py
       - run: shellcheck -S warning --shell=bash vtlvolkov-solis-monitor/exports.sh vtlvolkov-solis-monitor/hooks/pre-start deploy/tests/test-umbrel-app.sh

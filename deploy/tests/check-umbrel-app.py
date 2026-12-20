@@ -117,9 +117,11 @@ for app in apps:
             tag, digest = re.search(r":(v[\d.]+)@(sha256:\w+)", services[svc]["image"]).groups()
             got, plats = ua.ghcr(svc, tag)
             check(got == digest and {"amd64", "arm64"} <= set(plats), f"{name} {svc}: pinned {digest} but the registry has {got} ({plats})")
-        digest = re.search(r"influxdb:2\.7@(sha256:\w+)", services["influxdb"]["image"]).group(1)
-        got, plats = ua.hub("influxdb", "2.7")
-        print(f"note: influxdb:2.7 is pinned to {digest[:19]}…; the registry's newest is {got[:19]}…" if got != digest else "influxdb digest is current")
+        tag, digest = re.search(r"influxdb:(\S+)@(sha256:\w+)", services["influxdb"]["image"]).groups()
+        if tag != ua.influx_tag():
+            print(f"note: the Umbrel app pins influxdb:{tag}, the main compose uses {ua.influx_tag()}; the next release's update-app.py follows it")
+        got, plats = ua.hub("influxdb", tag)
+        print(f"note: influxdb:{tag} is pinned to {digest[:19]}…; the registry's newest is {got[:19]}…" if got != digest else "influxdb digest is current")
         check({"amd64", "arm64"} <= set(plats), f"{name} influxdb: not multi-arch")
 
 if problems:

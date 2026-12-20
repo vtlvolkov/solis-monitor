@@ -1,0 +1,20 @@
+name: android
+
+# Builds the Android TV app (its unit tests run first) for every change under android/, so a Gradle,
+# plugin or base-image update is tested before a release tries to attach the APK. Nothing is published.
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the APK (throwaway signing key)
+        run: sh android/build.sh

@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")"
 mkdir -p .keystore dist
 if [ ! -f .keystore/debug.keystore ]; then
-  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/.keystore:/k" gradle:8.9-jdk17 \
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/.keystore:/k" gradle:9.9-jdk17 \
     keytool -genkeypair -keystore /k/debug.keystore -storepass android -keypass android \
       -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Solis TV,O=home"
 fi
