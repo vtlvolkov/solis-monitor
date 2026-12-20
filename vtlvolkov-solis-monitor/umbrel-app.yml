@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.14.0"
+version: "0.15.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,14 +36,12 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  system health, everything that runs by itself in one card
+  up-to-date dependencies, InfluxDB 2.8
 
-  - Settings → System → System health: one row for each background job, green when fine, amber to check, red for a problem, with the reason under it and a verdict in the corner
-  - Inverter readings: the share answered in the last 24 hours and how many were missed; logger response time
-  - Database: whether the readings are being written, its size on disk and the free disk space
-  - 1-minute averages: whether the task behind the long charts runs every minute
-  - Backups: the age of the newest one, a missed daily backup, a failed backup or copy to your server
-  - Telegram, MQTT, planned outages and the solar forecast: whether the last message, connection or update worked
-  - The card still loads when the poller does not answer, and says so
+  - InfluxDB 2.8: the database updates in place on the next start, with all history and the 1-minute averages kept (Umbrel app too)
+  - Dashboard on Preact 11, built with TypeScript 7 and Vite 8; nothing changes on screen
+  - The MCP server for agents runs on mcp 2; existing agents keep working
+  - Android TV app built with the current Android tools; same app, same signature
+  - Dependencies are now checked weekly, so updates arrive in smaller steps
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
