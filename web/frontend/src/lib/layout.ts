@@ -24,7 +24,7 @@ export const CARDS: CardInfo[] = [
   { id: 'heatmap', title: tx('Load by hour'), desc: tx('When the house uses the most power, over the last 7 days.'), col: 'left' },
   { id: 'forecast', title: tx('Solar forecast'), desc: tx('What the panels should make today, tomorrow and the day after, by the hour.'), col: 'left' },
   { id: 'nightsavings', title: tx('Battery savings'), desc: tx('What charging at the night rate and using it in the day zone saved.'), col: 'right' },
-  { id: 'nightplan', title: tx('Night charge plan'), desc: tx('How far to charge tonight to get through tomorrow’s day zone.'), col: 'left' },
+  { id: 'nightplan', title: tx('Night charge plan'), desc: tx('How far to charge tonight to get through the next day zone, from your usual load.'), col: 'left' },
 ];
 export const CARD_IDS = CARDS.map((c) => c.id);
 export const cardInfo = (id: string): CardInfo | undefined => CARDS.find((c) => c.id === id);

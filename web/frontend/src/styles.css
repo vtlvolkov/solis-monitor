@@ -909,7 +909,7 @@ i.ok { background: var(--c-ok); }
 .fc-settings label.check { margin-top: 12px; }
 .fc-settings label.check .setting-hint { display: block; margin-top: 2px; }
 
-/* PROTOTYPE: night-charging cards */
+/* Night-charging cards (Battery savings, Night charge plan) */
 .night-card .good { color: var(--c-ok); }
 .night-card dd.warn { color: var(--c-warn); }
 .ns-bars { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin: 4px 0 2px; }
