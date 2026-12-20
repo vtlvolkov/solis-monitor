@@ -3,7 +3,8 @@ import { BatteryCard, Card, ErrorBanner, Header, Skeleton, TodayRow } from '../c
 import { CostCard, GridCard, ScheduleCard, StatusChips, type CostPayload } from '../components/OverviewCards';
 import { OutageCard } from '../components/OutageCard';
 import { NightPlanCard, NightSavingsCard } from '../components/NightCards';
-import { BatteryRuntimeCard, type RuntimePayload } from '../components/BatteryRuntimeCard';
+import { BatteryRuntimeCard } from '../components/BatteryRuntimeCard';
+import type { RuntimePayload } from '../lib/batteryRuntime';
 import { OutageMonthCard } from '../components/OutageMonthCard';
 import type { NightPayload } from '../lib/night';
 import { ForecastCard } from '../components/ForecastCard';
@@ -47,7 +48,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const sched = usePoll<SettingsPayload>(has('schedule') || has('gauges') ? '/api/schedule' : null, 120_000);
   const cost = usePoll<CostPayload>(has('cost') ? '/api/cost' : null, 300_000).data;
   const night = usePoll<NightPayload>(has('nightsavings') || has('nightplan') ? '/api/night-charging' : null, 300_000);
-  const runtime = usePoll<RuntimePayload>(has('runtime') ? '/api/battery-runtime' : null, 300_000).data;
+  const runtime = usePoll<RuntimePayload>(has('runtime') ? '/api/battery-runtime' : null, 120_000);
   const monthEvents = usePoll<EventsPayload>(has('outagestats') ? '/api/events?days=62' : null, 300_000).data;
   const fullIn = useFullCharge(fields, info);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
@@ -82,7 +83,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
       case 'forecast': return <ForecastCard p={solar.data} error={solar.error} fields={fields} now={now} />;
       case 'nightsavings': return <NightSavingsCard p={night.data} error={night.error} />;
       case 'nightplan': return <NightPlanCard p={night.data} error={night.error} />;
-      case 'runtime': return <BatteryRuntimeCard p={runtime} />;
+      case 'runtime': return <BatteryRuntimeCard p={runtime.data} error={runtime.error} />;
       case 'outagestats': return <OutageMonthCard events={monthEvents} now={now} />;
       default: return null;
     }

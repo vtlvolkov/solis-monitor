@@ -1,4 +1,4 @@
-// Outages this month (Overview card): from /api/events, summed in lib/outageMonth.ts.
+// Outages this month (Overview card): from /api/events?days=62, summed in lib/outageMonth.ts.
 import { duration } from '../lib/day';
 import { locale, t, tp } from '../lib/i18n';
 import { goTo } from '../lib/nav';
@@ -21,7 +21,7 @@ export function OutageMonthCard({ events, now }: { events: EventsPayload | null;
         <div><span class="cost-label">{t('Outages')}</span><span class="cost-value">{m.count}</span>
           <span class="cost-sub">{m.ongoing ? t('one is going on now') : monthName}</span></div>
         <div><span class="cost-label">{t('Without grid')}</span><span class="cost-value">{duration(m.seconds)}</span>
-          <span class="cost-sub">{t('{pct}% of the month so far', { pct: Math.round((m.seconds / ((now - new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1).getTime()) / 1000)) * 100) })}</span></div>
+          <span class="cost-sub">{t('{pct}% of the month so far', { pct: m.sharePct })}</span></div>
         <div><span class="cost-label">{t('Longest')}</span><span class="cost-value">{m.longest ? duration(Math.round(m.longest.seconds)) : '—'}</span>
           <span class="cost-sub">{m.longest ? dayOf(m.longest.start) : ' '}</span></div>
         <div><span class="cost-label">{t('Lowest battery')}</span><span class={`cost-value ${m.lowest && m.lowest.soc <= 25 ? 'warn' : ''}`}>{m.lowest ? `${Math.round(m.lowest.soc)}%` : '—'}</span>

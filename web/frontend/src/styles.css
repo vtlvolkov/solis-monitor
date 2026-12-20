@@ -967,3 +967,4 @@ i.ok { background: var(--c-ok); }
 .om-days span.future { opacity: 0.35; }
 .om-prev { margin-top: 8px; }
 .np-target { flex: none; white-space: nowrap; }
+.rt-charging { fill: rgba(47, 143, 174, 0.12); }

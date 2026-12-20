@@ -9,6 +9,7 @@ export interface OutageMonth {
   lowest: { soc: number; start: string } | null;   // the lowest battery reached at an outage's end
   perDay: number[];              // seconds without grid per day of the month, index 0 = the 1st
   ongoing: boolean;
+  sharePct: number;              // time without grid, % of the month so far (of the whole month for a past one)
 }
 
 const dayStart = (y: number, m: number, d: number) => new Date(y, m, d).getTime();
@@ -19,7 +20,7 @@ export function outageMonth(outages: EventItem[], now: number, offset = 0): Outa
   const y = ref.getFullYear(), m = ref.getMonth() + offset;
   const from = dayStart(y, m, 1), to = dayStart(y, m + 1, 1);
   const days = Math.round((to - from) / 86_400_000);
-  const out: OutageMonth = { count: 0, seconds: 0, longest: null, lowest: null, perDay: Array(days).fill(0), ongoing: false };
+  const out: OutageMonth = { count: 0, seconds: 0, longest: null, lowest: null, perDay: Array(days).fill(0), ongoing: false, sharePct: 0 };
   for (const o of outages) {
     if (!o.start) continue;
     const a = Date.parse(o.start), b = o.end ? Date.parse(o.end) : now;
@@ -38,5 +39,7 @@ export function outageMonth(outages: EventItem[], now: number, offset = 0): Outa
     if (o.soc_end != null && (!out.lowest || o.soc_end < out.lowest.soc)) out.lowest = { soc: o.soc_end, start: o.start };
   }
   out.seconds = Math.round(out.seconds);
+  const elapsed = (Math.min(now, to) - from) / 1000;
+  out.sharePct = elapsed > 0 ? Math.round((out.seconds / elapsed) * 100) : 0;
   return out;
 }

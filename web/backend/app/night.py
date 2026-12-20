@@ -225,3 +225,94 @@ def schedule_soc(settings: dict | None, tf) -> int | None:
     night = [s for s in slots if in_window(_minutes(s["start"]), tf.night_start, tf.night_end) or s["start"] == tf.night_start]
     pick = (night or slots or [None])[0]
     return int(pick["soc"]) if pick and isinstance(pick.get("soc"), (int, float)) else None
+
+
+# ---------------------------------------------------------------- battery runtime at the usual load
+STEP = timedelta(minutes=15)
+HORIZON = timedelta(hours=24)
+
+
+def _round5(t: datetime) -> datetime:
+    """To the nearest 5 minutes: a projection is not more exact than that."""
+    s = round(t.timestamp() / 300) * 300
+    return datetime.fromtimestamp(s, t.tzinfo)
+
+
+def _busiest(minutes: list[int], profile: dict[int, float]) -> dict | None:
+    """The first run of hours (in the order they come) within 10 % of the highest usual load, when the load varies
+    by more than 15 % over the span; None for a flat profile or a span under an hour."""
+    order = [h for i, h in enumerate(minutes) if i == 0 or h != minutes[i - 1]]
+    if len(minutes) < 60 or len(order) < 2:
+        return None
+    vals = [profile.get(h, 0.0) for h in order]
+    top = max(vals)
+    if top <= 0 or top <= min(vals) * 1.15:
+        return None
+    first = next(i for i, v in enumerate(vals) if v >= top * 0.9)
+    last = first
+    while last + 1 < len(vals) and vals[last + 1] >= top * 0.9:
+        last += 1
+    return {"from": f"{order[first]:02d}:00", "to": f"{(order[last] + 1) % 24:02d}:00", "w": round(top)}
+
+
+def runtime(now: datetime, tz: str, tf, *, soc: float, floor: float, capacity_kwh: float, profile: dict[int, float],
+            schedule_soc: int | None = None) -> dict:
+    """How long the battery lasts at the usual load of each hour, minute by minute, from now (or, during the night
+    zone of a two-zone tariff, from its end at the charge it is heading for) until it reaches the floor, the next
+    night zone starts, or 24 hours have passed. Returns the projected SOC every 15 minutes for the card's chart."""
+    zone = ZoneInfo(tz)
+    pct_per_wh = 100.0 / (capacity_kwh * 1000)
+    start, start_soc, after_charge = now, soc, False
+    night_start = None
+    if two_zone(tf):
+        n_start, n_end = night_containing_or_before(now, tf, tz)
+        if n_start <= now.astimezone(zone) < n_end:        # charging time: the day starts at night_end
+            start, after_charge = n_end, True
+            start_soc = max(soc, schedule_soc) if schedule_soc is not None else soc
+            n_start, n_end = n_start + timedelta(days=1), n_end + timedelta(days=1)
+            n_start = _at(n_start.date(), tf.night_start, zone)
+        else:
+            n_start = _at(n_start.date() + timedelta(days=1), tf.night_start, zone)
+        night_start = n_start
+    end = min(night_start, start + HORIZON) if night_start else start + HORIZON
+    points, level, t, out = [(start, start_soc)], start_soc, start, None
+    while t < end and out is None:
+        nxt = min(t + STEP, end)
+        drop = 0.0
+        m = t
+        while m < nxt:
+            w = profile.get(m.astimezone(zone).hour, 0.0)
+            step = w / 60 * pct_per_wh
+            if level - drop - step <= floor:
+                out = m + timedelta(minutes=(level - drop - floor) / step) if step > 0 else m
+                break
+            drop += step
+            m += timedelta(minutes=1)
+        if out is not None:
+            points.append((out, floor))
+            break
+        level -= drop
+        t = nxt
+        points.append((t, level))
+    if start_soc <= floor:
+        out = start
+    span_end = out or end
+    minutes = [(start + timedelta(minutes=i)).astimezone(zone).hour for i in range(max(1, int((span_end - start).total_seconds() // 60)))]
+    loads = [profile.get(h, 0.0) for h in minutes]
+    busiest = _busiest(minutes, profile)
+    grid_after = None
+    if out is not None and night_start is not None and out < night_start:
+        kwh = need_kwh(profile, out, night_start, tz)
+        grid_after = {"kwh": round(kwh, 2), "cost": round(kwh * tf.day, 2)}
+    return {
+        "now": round(now.timestamp()), "start": round(start.timestamp()), "after_charge": after_charge,
+        "soc": round(soc), "start_soc": round(start_soc), "floor": round(floor), "capacity_kwh": round(capacity_kwh, 2),
+        "points": [{"t": round(p.timestamp()), "soc": round(v, 1)} for p, v in points],
+        "runs_out_at": round(_round5(out).timestamp()) if out is not None else None,
+        "night_start": round(night_start.timestamp()) if night_start else None,
+        "horizon_end": round(end.timestamp()),
+        "soc_at_end": None if out is not None else round(level),
+        "grid_after": grid_after,
+        "usual_avg_w": round(sum(loads) / len(loads)) if loads else None,
+        "busiest": busiest,
+    }
