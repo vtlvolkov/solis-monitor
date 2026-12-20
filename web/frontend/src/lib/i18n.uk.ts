@@ -2,6 +2,31 @@
 // match the key. Strings that come from the poller (fault and status names) are included too.
 // A missing key falls back to English, see i18n.test.ts for the checks.
 export const UK: Record<string, string> = {
+  // --- Battery runtime and Outages this month
+  "Battery runtime": "Час роботи батареї",
+  "Until when the battery lasts at your usual load, and what is left when the night rate starts.": "До котрої години вистачить батареї за звичного споживання і скільки залишиться на початок нічного тарифу.",
+  "Outages this month": "Відключення цього місяця",
+  "How many outages, how long without grid, the longest and the lowest battery.": "Скільки відключень, скільки часу без мережі, найдовше і найнижчий заряд батареї.",
+  "Expected battery charge until the night rate": "Очікуваний заряд батареї до нічного тарифу",
+  "Lasts until about {time}": "Вистачить приблизно до {time}",
+  "Lasts until the night rate at {time}": "Вистачить до нічного тарифу о {time}",
+  "at your usual load, from {soc}% now to the {floor}% floor": "за звичного споживання, з {soc}% зараз до мінімуму {floor}%",
+  "at your usual load, about {left}% left then": "за звичного споживання, тоді залишиться близько {left}%",
+  "night rate": "нічний тариф",
+  "from the grid at the day rate": "з мережі за денним тарифом",
+  "Then from the grid until {time}": "Далі з мережі до {time}",
+  "Usual load until then": "Звичне споживання до того часу",
+  "{w} W on average": "в середньому {w} Вт",
+  "Busiest hours": "Найбільше споживання",
+  "{w} W": "{w} Вт",
+  "one is going on now": "одне триває зараз",
+  "Without grid": "Без мережі",
+  "{pct}% of the month so far": "{pct}% місяця досі",
+  "Longest": "Найдовше",
+  "Lowest battery": "Найнижчий заряд",
+  "Hours without grid per day": "Години без мережі за день",
+  "Last month: {n} {outages}, {dur} without grid": "Минулого місяця: {n} {outages}, {dur} без мережі",
+  "outage|outages": "відключення|відключення|відключень",
   // --- night-charging cards (Battery savings, Night charge plan)
   "Battery savings": "Економія від батареї",
   "What charging at the night rate and using it in the day zone saved.": "Скільки заощадила зарядка за нічним тарифом і використання цієї енергії вдень.",

@@ -937,3 +937,33 @@ i.ok { background: var(--c-ok); }
 .np-legend i { display: inline-block; width: 0; height: 10px; margin-right: 6px; border-left: 2px dashed var(--c-warn); vertical-align: -1px; }
 .np-legend i.outage { border-left-color: var(--c-danger); }
 .np-legend i.floor { width: 10px; border: 0; background: repeating-linear-gradient(45deg, #55585e 0 2px, #2c2e32 2px 4px); }
+
+/* Battery runtime and Outages this month */
+.np-target.warn { color: var(--c-warn); }
+.rt-chart { width: 100%; height: auto; display: block; margin: 2px 0 4px; }
+.rt-grid { stroke: var(--c-border); stroke-width: 1; }
+.rt-floor { stroke: var(--c-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.rt-axis { fill: var(--c-muted); font-size: 10px; }
+.rt-axis.end { text-anchor: end; }
+.rt-axis.mid { text-anchor: middle; }
+.rt-area { fill: rgba(37, 194, 138, 0.18); }
+.rt-line { fill: none; stroke: var(--c-battery); stroke-width: 2.5; stroke-linejoin: round; }
+.rt-gridbuy { fill: rgba(95, 211, 238, 0.16); }
+.rt-night { stroke: var(--c-grid-alt); stroke-width: 2; stroke-dasharray: 3 3; }
+.rt-out { fill: var(--c-warn); }
+.rt-now { fill: var(--c-text); }
+.rt-legend { margin-bottom: 4px; }
+.np-legend i.rt-k { width: 9px; height: 9px; border: 0; border-radius: 50%; vertical-align: 0; }
+.np-legend i.rt-k.now { background: var(--c-text); }
+.np-legend i.rt-k.night { width: 0; height: 10px; border-radius: 0; border-left: 2px dashed var(--c-grid-alt); }
+.np-legend i.rt-k.buy { width: 12px; border-radius: 2px; background: rgba(95, 211, 238, 0.4); }
+.om-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.om-stats > div { background: var(--c-surface2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.om-stats .cost-value.warn { color: var(--c-warn); }
+.om-days { display: flex; align-items: flex-end; gap: 3px; height: 60px; }
+.om-days span { flex: 1; height: 100%; display: flex; align-items: flex-end; border-bottom: 2px solid var(--c-border); }
+.om-days span b { display: block; width: 100%; background: var(--c-danger); opacity: 0.8; border-radius: 2px 2px 0 0; }
+.om-days span.today { border-bottom-color: var(--c-text); }
+.om-days span.future { opacity: 0.35; }
+.om-prev { margin-top: 8px; }
+.np-target { flex: none; white-space: nowrap; }
