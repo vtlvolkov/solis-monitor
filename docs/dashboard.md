@@ -82,6 +82,8 @@ The **Planned outages** card on the Overview (remove or add it with Customize; *
 
 In Telegram (each can be turned off on the same card): 30 minutes before a planned outage, with the battery level and the runtime; once, up to three hours ahead, when the battery will not last through the next outage; and when tomorrow's schedule is published or a schedule changes.
 
+**Schedule vs reality** (an Overview card, add it with Customize) compares the schedule with when the power really went off and came back. The source only publishes today and tomorrow, so from this version on the poller keeps each day's schedule as it stood when the day began (the last copy fetched before midnight, or the first copy seen that day if it was published later), for 90 days in `outage-history.json` next to the schedule; the card fills from the day you update, and a change made during the day counts as the schedule not holding. It shows how many finished planned outages held (an outage began within 30 minutes of the planned start), unplanned outages (on a day with a schedule, touching no planned or possible slot) and their hours, and how much later the power usually goes off and comes back (the median), with the last 7 days drawn against the plan. Once 5 matched outages have ended and the power usually comes back late, the battery verdict on the Planned outages card and the "battery will not last" Telegram message plan for that much longer (at most three hours), and say so. Choosing another group starts the history again.
+
 Yasno has no documented API: this uses the JSON its website loads, as the Home Assistant integrations do. If Yasno changes it, the card says it cannot reach the schedule and keeps the last one.
 
 ## Solar forecast

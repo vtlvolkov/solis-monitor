@@ -47,6 +47,10 @@ class ControlClient:
     def outages(self) -> tuple[int, dict]:
         return self._call("GET", "/outages", timeout=10)
 
+    def outage_check(self) -> tuple[int, dict]:
+        """Schedule vs reality: the schedule as it stood each day compared with the recorded outages."""
+        return self._call("GET", "/outages/check", timeout=10)
+
     def outage_config(self) -> tuple[int, dict]:
         return self._call("GET", "/outages/config")
 

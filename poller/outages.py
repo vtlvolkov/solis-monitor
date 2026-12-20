@@ -40,6 +40,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import schedule_check
+
 log = logging.getLogger("solis-poller")
 
 SHUTDOWNS = "https://app.yasno.ua/api/blackout-service/public/shutdowns"
@@ -61,6 +63,7 @@ HALF = {"no": ((0, 60), "Definite"), "first": ((0, 30), "Definite"), "second": (
         "maybe": ((0, 60), "Possible"), "mfirst": ((0, 30), "Possible"), "msecond": ((30, 60), "Possible")}
 FETCH_EVERY_S = 15 * 60
 ALERT_BEFORE_S = 30 * 60
+CHECK_EVERY_S = 10 * 60                 # Schedule vs reality is recomputed this often
 DEFAULT_ALERTS = {"before": True, "short": True, "changes": True}
 TIMEOUT_S = 15
 
@@ -396,7 +399,8 @@ class OutageWatcher:
     device cache; `profile()` the usual load by local hour."""
 
     def __init__(self, store: OutageStore, yasno: Yasno, tz: str, send=lambda text: None, state=lambda: (None, None, None),
-                 battery=lambda: None, profile=lambda: {}, clock=time.time, mirror: "Mirror | None" = None, pv=None):
+                 battery=lambda: None, profile=lambda: {}, clock=time.time, mirror: "Mirror | None" = None, pv=None,
+                 history: "schedule_check.ScheduleHistory | None" = None, events=lambda: []):
         self.store, self.yasno, self.tz = store, yasno, tz
         self.mirror = mirror or Mirror(clock=clock)
         self.warning: str | None = None                        # the source works but its data may be old
@@ -404,6 +408,11 @@ class OutageWatcher:
         self.pv = pv                                           # moment -> expected PV W (the solar forecast), or None
         self.last_error: str | None = None
         self._alerted: set[str] = set()                        # "before:<start>", "short:<start>" already sent
+        # Schedule vs reality: each day's schedule as it stood when the day began, and the recorded outages
+        # (`events()`: (start, end or None) from solis_event) to compare it with
+        self.history = history if history is not None else schedule_check.ScheduleHistory(store.dir)
+        self.events = events
+        self._check: tuple[float, tuple, dict] | None = None
 
     def now(self) -> datetime:
         return datetime.fromtimestamp(self.clock(), timezone.utc).astimezone(ZoneInfo(self.tz))
@@ -429,6 +438,10 @@ class OutageWatcher:
         new = {"source": source, "group": group, "fetched_at": self.now().isoformat(), "updated_on": updated if isinstance(updated, str) else None, "days": days}
         self.last_error = None
         self.store.keep_schedule(new)
+        try:
+            self.history.record(source, group, days, self.now())
+        except OSError as exc:
+            log.warning("outage schedule history: %s", exc)
         if old and old.get("group") == group and self.store.alerts["changes"]:
             self._announce_changes(old["days"], days)
         return True
@@ -477,7 +490,29 @@ class OutageWatcher:
             return None
         capacity, floor, max_soc = bat
         pv = self.pv() if callable(self.pv) else None          # None while no forecast is set up
-        return verdict(a, b, now, soc, floor, capacity, self.profile(), load_w, battery_w, max_soc or 100.0, self.tz, pv=pv)
+        extra = self.check().get("verdict_extra_min")          # the power usually comes back this much later
+        v = verdict(a, b + timedelta(minutes=extra or 0), now, soc, floor, capacity, self.profile(), load_w, battery_w,
+                    max_soc or 100.0, self.tz, pv=pv)
+        return {**v, "overrun_min": extra} if v else v
+
+    def check(self) -> dict:
+        """Schedule vs reality (schedule_check.compare) for the current source and group; recomputed every 10 minutes."""
+        source, group = self.store.source, self.store.group
+        if not source or not group:
+            return {"configured": False}
+        key = (source, group)
+        if self._check and self._check[1] == key and self.clock() - self._check[0] < CHECK_EVERY_S:
+            return self._check[2]
+        try:
+            outages = self.events()
+        except Exception as exc:                               # no database: compare with what we have
+            log.debug("outage events for the schedule check: %s", exc)
+            outages = []
+        result = {"configured": True, "group": group, "tolerance_min": schedule_check.TOLERANCE_S // 60,
+                  "min_matches": schedule_check.MIN_MATCHES,
+                  **schedule_check.compare(self.history.days(source, group), outages, self.now(), self.tz)}
+        self._check = (self.clock(), key, result)
+        return result
 
     # -- Telegram, once a minute
     def check_alerts(self) -> None:
@@ -492,8 +527,9 @@ class OutageWatcher:
         v = p.get("battery")
         if alerts["short"] and v and not v["enough"] and n["in_s"] <= 3 * 3600 and f"short:{n['start']}" not in self._alerted:
             self._alerted.add(f"short:{n['start']}")
+            usual = f", counting the usual {v['overrun_min']} min late return" if v.get("overrun_min") else ""
             self.send(f"⚠️ The battery will not last through the {span} outage: runs out ≈ {v['runs_out_at']}, "
-                      f"{fmt_minutes(v['short_s'])} short (battery {v['soc_at_start']}% at the start, about {v['load_w']} W).")
+                      f"{fmt_minutes(v['short_s'])} short (battery {v['soc_at_start']}% at the start, about {v['load_w']} W{usual}).")
         if alerts["before"] and 0 < n["in_s"] <= ALERT_BEFORE_S and f"before:{n['start']}" not in self._alerted:
             self._alerted.add(f"before:{n['start']}")
             lasts = f", ≈ {fmt_minutes(v['lasts_s'])} at the usual load" if v else ""

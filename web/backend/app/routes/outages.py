@@ -20,6 +20,12 @@ def build(ctx: Context) -> APIRouter:
         status, body = await poller(control.outages)
         return JSONResponse(body, status_code=status)
 
+    @r.get("/api/outage-schedule/check")
+    async def api_outage_check():
+        """Open and read-only like the schedule: how well it matched the recorded outages (the poller compares)."""
+        status, body = await poller(control.outage_check)
+        return JSONResponse(body, status_code=status)
+
     @r.get("/api/settings/outage-schedule")
     async def api_outage_config():
         status, body = await poller(control.outage_config)

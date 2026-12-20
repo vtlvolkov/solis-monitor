@@ -269,6 +269,10 @@ class Controller:
     def outage_schedule(self) -> dict:
         return self._watcher().payload()
 
+    def outage_check(self) -> dict:
+        """Schedule vs reality: the kept schedule compared with the recorded outages."""
+        return self._watcher().check()
+
     # ------------------------------------------------------------------ the solar forecast (the app's own setting)
     def _forecaster(self):
         if self.forecast is None:

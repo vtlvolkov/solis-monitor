@@ -2,6 +2,28 @@
 // match the key. Strings that come from the poller (fault and status names) are included too.
 // A missing key falls back to English, see i18n.test.ts for the checks.
 export const UK: Record<string, string> = {
+  // --- Schedule vs reality
+  "Schedule vs reality": "Графік і реальність",
+  "How well the outage schedule matched when the power really went off and came back.": "Наскільки графік відключень збігався з тим, коли світло насправді зникало й поверталося.",
+  "{n} min later": "на {n} хв пізніше",
+  "{n} min earlier": "на {n} хв раніше",
+  "on time": "вчасно",
+  "Schedule held": "Графік справдився",
+  "{held} of {planned} planned outages": "{held} з {planned} планових відключень",
+  "Unplanned": "Позапланові",
+  "{h} h without grid outside the schedule": "{h} год без мережі поза графіком",
+  "Power goes off": "Світло зникає",
+  "usually, against the planned start": "зазвичай, відносно планового початку",
+  "Power comes back": "Світло повертається",
+  "usually, against the planned end": "зазвичай, відносно планового кінця",
+  "planned": "за графіком",
+  "+{n} min usual overrun counted": "з урахуванням звичних +{n} хв",
+  "no grid": "без мережі",
+  "The battery verdict for planned outages now counts the usual {n} min overrun.": "Прогноз батареї для планових відключень тепер враховує, що світло зазвичай повертається на {n} хв пізніше.",
+  "Since {date}: {n} days compared. Held means the power went off within {tol} minutes of the planned start.": "З {date}, днів порівняно: {n}. «Справдився» означає, що світло зникло в межах {tol} хв від планового початку.",
+  "Matched outages so far: {m} of {k}. After that the battery verdict allows for late returns.": "Зіставлено відключень: {m} з {k}. Після цього прогноз батареї враховуватиме, що світло повертається пізніше.",
+  "Set up the planned outage schedule to compare it with when the power really went off.": "Налаштуйте графік відключень, щоб порівнювати його з тим, коли світло насправді зникало.",
+  "The schedule is kept from now on. The comparison appears after the first planned outage ends.": "Графік відтепер зберігається. Порівняння з’явиться, коли закінчиться перше планове відключення.",
   // --- Battery runtime and Outages this month
   "Battery runtime": "Час роботи батареї",
   "Until when the battery lasts at your usual load, and what is left when the night rate starts.": "До котрої години вистачить батареї за звичного споживання і скільки залишиться на початок нічного тарифу.",
