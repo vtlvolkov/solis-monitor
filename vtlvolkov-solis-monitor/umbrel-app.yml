@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.15.0"
+version: "0.16.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,12 +36,13 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  up-to-date dependencies, InfluxDB 2.8
+  new Overview cards for battery, tariff and outages
 
-  - InfluxDB 2.8: the database updates in place on the next start, with all history and the 1-minute averages kept (Umbrel app too)
-  - Dashboard on Preact 11, built with TypeScript 7 and Vite 8; nothing changes on screen
-  - The MCP server for agents runs on mcp 2; existing agents keep working
-  - Android TV app built with the current Android tools; same app, same signature
-  - Dependencies are now checked weekly, so updates arrive in smaller steps
+  - Battery savings: what charging at the night rate and using it in the day zone saved, today, this month and per day
+  - Night charge plan: how far to charge tonight to get through the next day zone (advice only, nothing is written to the inverter)
+  - Battery runtime: until when the battery lasts at your usual load, and what is left when the night rate starts
+  - Outages this month: how many, time without grid, the longest and the lowest battery, with a bar per day
+  - Schedule vs reality: each day's planned outages compared with the real ones; once enough outages are compared, the battery verdict and Telegram warning allow for the power usually coming back late
+  - Fresh screenshots and an up-to-date README
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
