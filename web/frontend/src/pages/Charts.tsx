@@ -43,7 +43,7 @@ export function readRange(): Range {
 
 export function useFetch<T>(url: string, refreshMs: number | null) {
   const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: true });
-  const ctl = useRef<AbortController>();
+  const ctl = useRef<AbortController | undefined>(undefined);
   const load = useCallback(async () => {
     ctl.current?.abort();
     const c = (ctl.current = new AbortController());
