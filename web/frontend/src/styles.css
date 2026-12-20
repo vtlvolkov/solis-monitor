@@ -968,3 +968,24 @@ i.ok { background: var(--c-ok); }
 .om-prev { margin-top: 8px; }
 .np-target { flex: none; white-space: nowrap; }
 .rt-charging { fill: rgba(47, 143, 174, 0.12); }
+
+/* Schedule vs reality */
+.sc-days { position: relative; margin-top: 4px; }
+.sc-axis { position: relative; height: 16px; margin-left: 64px; font-size: 0.7rem; color: var(--c-muted); }
+.sc-axis span { position: absolute; transform: translateX(-50%); }
+.sc-axis span:first-child { transform: none; }
+.sc-axis span:last-child { transform: translateX(-100%); }
+.sc-row { display: flex; align-items: center; gap: 8px; height: 24px; }
+.sc-date { width: 56px; flex: none; font-size: 0.76rem; color: var(--c-muted); white-space: nowrap; }
+.sc-track { position: relative; flex: 1; height: 14px; background: var(--c-surface2); border-radius: 4px; }
+.sc-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--c-border); }
+.sc-planned { position: absolute; top: -3px; bottom: -3px; border: 1.5px dashed var(--c-warn); border-radius: 4px; box-sizing: border-box; }
+.sc-actual { position: absolute; top: 2px; bottom: 2px; background: var(--c-danger); border-radius: 3px; opacity: 0.85; }
+.sc-legend { margin: 8px 0 10px; }
+.np-legend i.sc-k { width: 14px; height: 9px; border-radius: 2px; border: 0; vertical-align: 0; }
+.np-legend i.sc-k.planned { border: 1.5px dashed var(--c-warn); box-sizing: border-box; }
+.np-legend i.sc-k.actual { background: var(--c-danger); }
+.sc-note { margin-bottom: 8px; }
+.rate-now.muted .now-dot { background: var(--c-muted); box-shadow: none; }
+.sc-card .rate-now.ok, .sc-card .rate-now.muted { flex-wrap: nowrap; align-items: flex-start; }
+.sc-card .rate-now span:last-child { margin-left: 0; }

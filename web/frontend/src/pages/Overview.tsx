@@ -6,6 +6,7 @@ import { NightPlanCard, NightSavingsCard } from '../components/NightCards';
 import { BatteryRuntimeCard } from '../components/BatteryRuntimeCard';
 import type { RuntimePayload } from '../lib/batteryRuntime';
 import { OutageMonthCard } from '../components/OutageMonthCard';
+import { ScheduleCheckCard } from '../components/ScheduleCheckCard';
 import type { NightPayload } from '../lib/night';
 import { ForecastCard } from '../components/ForecastCard';
 import type { ForecastPayload } from '../lib/forecast';
@@ -24,6 +25,7 @@ import { addCard, defaultLayout, onPage } from '../lib/layout';
 import type { LiveState } from '../lib/live';
 import { usePoll, type EventsPayload } from '../lib/poll';
 import { formatHours, gridLost, runtimeHours } from '../lib/runtime';
+import type { CheckPayload } from '../lib/scheduleCheck';
 
 export function Overview({ live, now }: { live: LiveState; now: number }) {
   const fields = live.data?.fields ?? null;
@@ -50,6 +52,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const night = usePoll<NightPayload>(has('nightsavings') || has('nightplan') ? '/api/night-charging' : null, 300_000);
   const runtime = usePoll<RuntimePayload>(has('runtime') ? '/api/battery-runtime' : null, 120_000);
   const monthEvents = usePoll<EventsPayload>(has('outagestats') ? '/api/events?days=62' : null, 300_000).data;
+  const check = usePoll<CheckPayload>(has('schedulecheck') ? '/api/outage-schedule/check' : null, 600_000);
   const fullIn = useFullCharge(fields, info);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
   const since = events?.outage_now?.start;
@@ -85,6 +88,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
       case 'nightplan': return <NightPlanCard p={night.data} error={night.error} />;
       case 'runtime': return <BatteryRuntimeCard p={runtime.data} error={runtime.error} />;
       case 'outagestats': return <OutageMonthCard events={monthEvents} now={now} />;
+      case 'schedulecheck': return <ScheduleCheckCard p={check.data} error={check.error} />;
       default: return null;
     }
   };

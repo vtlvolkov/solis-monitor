@@ -31,6 +31,7 @@ import health
 import mqtt
 import notify
 import outages
+import schedule_check
 
 INVERTER_HOST = os.getenv("INVERTER_HOST", "")
 INVERTER_PORT = int(os.getenv("INVERTER_PORT", "502"))
@@ -352,6 +353,19 @@ def main():
             profile_cache["at"] = time.monotonic()
         return profile_cache["p"]
 
+    outage_cache = {"at": -1e9, "v": []}
+
+    def outage_events():                          # recorded grid outages over the kept schedule history (every 10 min)
+        if time.monotonic() - outage_cache["at"] > 600:
+            try:
+                rows = [{"time": r.get_time(), "state": r.get_value()} for t in influx.query_api().query(schedule_check.events_flux(INFLUX_BUCKET))
+                        for r in t.records]
+                outage_cache["v"] = schedule_check.outage_events(rows)
+            except Exception as exc:
+                log.debug("outage events for the schedule check failed: %s", exc)
+            outage_cache["at"] = time.monotonic()
+        return outage_cache["v"]
+
     def battery_for_outage():                     # (capacity kWh, backup floor SOC, max charge SOC)
         d = ctl.devices.cached()
         if not (d and d["battery"]["capacity_kwh"]):
@@ -379,7 +393,7 @@ def main():
     forecaster.run_in_background(stop)
 
     watcher = outages.OutageWatcher(outages.OutageStore(os.getenv("OUTAGES_DIR", "/data")), outages.Yasno(), os.getenv("TZ") or "Europe/Kyiv",
-                                    send=alerts.send, battery=battery_for_outage, profile=load_profile,
+                                    send=alerts.send, battery=battery_for_outage, profile=load_profile, events=outage_events,
                                     state=lambda: (latest.get("battery_soc"), latest.get("battery_power_signed"), latest.get("total_load_power")),
                                     pv=lambda: forecaster.watts_at if forecaster.store.configured() and forecaster.store.data["model"] else None)
     ctl.outages = watcher

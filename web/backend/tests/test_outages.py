@@ -19,6 +19,9 @@ class Control:
             raise PollerUnavailable("refused")
         return 200, {"configured": True, "group": "3.1", "days": [], "next": None, "battery": None}
 
+    def outage_check(self):
+        return 200, {"configured": True, "planned": 4, "held": 3, "days": []}
+
     def outage_config(self):
         return 200, {"source": "yasno-kyiv", "group": "3.1", "alerts": {"before": True, "short": True, "changes": True}, "sources": []}
 
@@ -43,6 +46,8 @@ def test_the_overview_reads_the_schedule_without_the_login():
     r = c.get("/api/outage-schedule")
     assert r.status_code == 200 and r.json()["group"] == "3.1"
     assert client(Control(down=True)).get("/api/outage-schedule").status_code == 502
+    r = c.get("/api/outage-schedule/check")
+    assert r.status_code == 200 and r.json()["held"] == 3
 
 
 def test_settings_and_the_address_lookup_go_through_the_poller_behind_the_login():

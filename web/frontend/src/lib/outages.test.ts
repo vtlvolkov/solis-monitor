@@ -23,6 +23,8 @@ describe('planned outages', () => {
       .toEqual({ text: 'Battery is enough: ≈ 2 h at about 500 W', tone: 'ok' });
     expect(verdictText({ enough: false, lasts_s: 3600, short_s: 3600, runs_out_at: '20:40', load_w: 700, soc_at_start: 40 }, fmt).text)
       .toBe('Battery runs out ≈ 20:40, 1 h short');
+    expect(verdictText({ enough: true, lasts_s: 7200, short_s: null, runs_out_at: null, load_w: 500, soc_at_start: 80, overrun_min: 25 }, fmt).text)
+      .toBe('Battery is enough: ≈ 2 h at about 500 W · +25 min usual overrun counted');
   });
   it('knows a group when it sees one', () => {
     expect(isGroup('3.1')).toBe(true); expect(isGroup('20.1')).toBe(true);
