@@ -1,5 +1,5 @@
 # Builds the TV app without an Android SDK on the host: `sh build.sh` -> dist/solis-tv.apk.
-FROM gradle:8.9-jdk17
+FROM gradle:9.9-jdk17
 USER root
 ENV HOME=/root GRADLE_USER_HOME=/root/.gradle ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk
 RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
