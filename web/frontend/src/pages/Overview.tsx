@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { BatteryCard, Card, ErrorBanner, Header, Skeleton, TodayRow } from '../components/common';
 import { CostCard, GridCard, ScheduleCard, StatusChips, type CostPayload } from '../components/OverviewCards';
 import { OutageCard } from '../components/OutageCard';
+import { NightPlanCard, NightSavingsCard } from '../components/NightCards';
+import type { NightPayload } from '../lib/night';
 import { ForecastCard } from '../components/ForecastCard';
 import type { ForecastPayload } from '../lib/forecast';
 import { BatteryHealthCard, LoadHeatmapCard, PowerTodayCard, RecentEventsCard, SelfSufficiencyCard } from '../components/MoreCards';
@@ -42,6 +44,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const vmax = usePoll<HistoryPayload>(has('grid') ? '/api/history?fields=grid_voltage&range=24h&every=1h&agg=max' : null, 300_000).data;
   const sched = usePoll<SettingsPayload>(has('schedule') || has('gauges') ? '/api/schedule' : null, 120_000);
   const cost = usePoll<CostPayload>(has('cost') ? '/api/cost' : null, 300_000).data;
+  const night = usePoll<NightPayload>(has('nightsavings') || has('nightplan') ? '/api/night-charging' : null, 300_000);
   const fullIn = useFullCharge(fields, info);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
   const since = events?.outage_now?.start;
@@ -73,6 +76,8 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
       case 'health': return <BatteryHealthCard fields={fields} info={info} />;
       case 'heatmap': return <LoadHeatmapCard />;
       case 'forecast': return <ForecastCard p={solar.data} error={solar.error} fields={fields} now={now} />;
+      case 'nightsavings': return <NightSavingsCard p={night.data} error={night.error} />;
+      case 'nightplan': return <NightPlanCard p={night.data} error={night.error} />;
       default: return null;
     }
   };
