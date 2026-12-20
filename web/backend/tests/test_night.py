@@ -222,3 +222,46 @@ def test_route_answers_savings_and_plan():
 def test_route_without_a_battery_capacity_has_no_plan():
     body = client(control=Control(capacity=None)).get("/api/night-charging").json()
     assert body["plan"] is None and body["plan_missing"] == "capacity" and body["savings"]["today"]["shifted_kwh"] > 0
+
+
+# ---------------------------------------------------------------- battery runtime
+EVENING = {h: (300.0 if h < 17 else 500.0 if h < 22 else 450.0) for h in range(24)}
+
+
+def test_runtime_runs_out_before_the_night_rate_and_counts_the_grid_after():
+    r = night.runtime(kyiv(12, 20, 14), TZ, TWO, soc=48, floor=20, capacity_kwh=10.24, profile=EVENING)
+    # 28 % of 10.24 kWh = 2867 Wh: 900 by 17:00, then 500 W for 3.93 h -> 20:56, shown as 20:55
+    assert datetime.fromtimestamp(r["runs_out_at"], Z).strftime("%H:%M") == "20:55"
+    assert r["after_charge"] is False and r["start_soc"] == 48 and r["soc_at_end"] is None
+    assert r["points"][0] == {"t": round(kyiv(12, 20, 14).timestamp()), "soc": 48.0} and r["points"][-1]["soc"] == 20
+    assert r["night_start"] == round(kyiv(12, 20, 23).timestamp())
+    assert r["grid_after"]["kwh"] == pytest.approx(1.0 * 0.5 + 0.45 + 0.03, abs=0.05)      # 20:56-22:00 at 500 W, 22-23 at 450 W
+    assert r["grid_after"]["cost"] == pytest.approx(r["grid_after"]["kwh"] * 4.32, abs=0.03)
+    assert r["busiest"] == {"from": "17:00", "to": "21:00", "w": 500}     # within the span, which ends at 20:56
+
+
+def test_runtime_that_lasts_until_the_night_rate_says_what_is_left():
+    r = night.runtime(kyiv(12, 20, 14), TZ, TWO, soc=90, floor=20, capacity_kwh=10.24, profile=EVENING)
+    assert r["runs_out_at"] is None and r["grid_after"] is None
+    assert r["soc_at_end"] == 52                                  # 90 - 3850 Wh / 102.4 Wh per %
+    assert r["points"][-1]["t"] == r["night_start"]
+
+
+def test_runtime_during_the_night_starts_after_the_charge():
+    r = night.runtime(kyiv(12, 21, 1), TZ, TWO, soc=40, floor=20, capacity_kwh=10.24, profile=EVENING, schedule_soc=70)
+    assert r["after_charge"] is True and r["start"] == round(kyiv(12, 21, 7).timestamp()) and r["start_soc"] == 70
+    assert r["night_start"] == round(kyiv(12, 21, 23).timestamp())
+
+
+def test_runtime_without_a_night_rate_looks_24_hours_ahead():
+    r = night.runtime(kyiv(12, 20, 14), TZ, ONE, soc=100, floor=20, capacity_kwh=40, profile=FLAT)
+    assert r["night_start"] is None and r["runs_out_at"] is None
+    assert r["horizon_end"] == round(kyiv(12, 21, 14).timestamp()) and r["busiest"] is None    # a flat profile has none
+    empty = night.runtime(kyiv(12, 20, 14), TZ, ONE, soc=20, floor=20, capacity_kwh=10, profile=FLAT)
+    assert empty["runs_out_at"] == round(kyiv(12, 20, 14).timestamp())
+
+
+def test_runtime_route():
+    body = client().get("/api/battery-runtime").json()
+    assert body["available"] is True and body["start_soc"] == 34 and body["currency"] == "UAH"
+    assert client(control=Control(capacity=None)).get("/api/battery-runtime").json() == {"available": False, "missing": "capacity"}
