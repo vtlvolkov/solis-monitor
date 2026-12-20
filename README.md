@@ -10,16 +10,17 @@
 ## What you get
 
 - **Live power flow** between solar, grid, battery and your house, updated every 10 seconds, with gauges that turn amber and red as you approach the inverter's limits.
-- **Backup runtime estimate**: how long the battery would last if the grid went out right now.
+- **Backup runtime estimate**: how long the battery would last if the grid went out right now, and until when it lasts at your usual load.
 - **Solar forecast** from Open-Meteo, corrected by what your panels really make: today, tomorrow and the day after, by the hour on the Overview and as a line on the charts, a warning (and Telegram) when tomorrow will be weak, and the expected sun counted in the planned-outage battery verdict.
-- **Planned outages** (графік відключень; Kyiv and Dnipro via Yasno, Kyiv Oblast, Dnipro Oblast and Odesa via DTEK community data): the next outage for your address, whether the battery will last through it, and Telegram warnings before it.
+- **Planned outages** (графік відключень; Kyiv and Dnipro via Yasno, Kyiv Oblast, Dnipro Oblast and Odesa via DTEK community data): the next outage for your address, whether the battery will last through it, and Telegram warnings before it. The dashboard also keeps each day's schedule and compares it with when the power really went off and came back, so the battery verdict allows for outages that usually run late.
 - **An Overview you arrange yourself**: drag cards around, remove them, or add new ones (power today, self-sufficiency, recent events, battery health, load by hour, battery runtime at your usual load, outages this month, the outage schedule against reality, battery savings and a night charge plan for a two-zone tariff). Kept on the server, so every screen shows the same page.
-- **Charts** for any period from one hour to 30 days: power, battery charge, voltage, frequency, daily energy. **Export to CSV** (Excel-ready) from the Charts, Events and Cost pages.
+- **Charts** for any period from one hour to 30 days, or any single day: power, battery charge, voltage, frequency, daily energy. **Export to CSV** (Excel-ready) from the Charts, Events and Cost pages.
 - **Outage and alarm history**: when the grid dropped, for how long, and how far the battery fell. **Grid quality**: how often the voltage and frequency left the standard's band, when in the day, and day by day.
-- **Electricity cost** with day and night rates, per day and per month. Changing a price never rewrites past days.
-- **Telegram alerts** for outages, low battery during an outage, alarms and a lost inverter connection.
+- **Electricity cost** with day and night rates, per day and per month. Changing a price never rewrites past days. With a two-zone tariff: what charging the battery at the night rate saved, and how far to charge tonight.
+- **Telegram alerts** for outages, low battery during an outage, alarms, a lost inverter connection and an inverter clock that drifted, plus planned-outage and weak-solar-day warnings.
 - **MQTT and Home Assistant**: the inverter shows up in Home Assistant as a device with its sensors and the Energy dashboard counters, for automations such as turning the water heater on with solar surplus or shedding loads in an outage. Publishing only.
 - **Works on phones and TVs**: a responsive layout, a wall-display mode and an Android TV app. English and Ukrainian.
+- **Backups** from the dashboard or the command line: daily, with an optional copy in Nextcloud or WebDAV, and a restore in one step.
 - **Read-only unless you say otherwise.** Changing battery settings from the dashboard is off by default.
 - **Your data stays with you** in a local InfluxDB database. Nothing is sent to any cloud. Long ranges read 1-minute aggregates the database keeps itself, so charts stay quick as the history grows.
 
@@ -84,7 +85,7 @@ sudo bash install.sh --yes --user admin --password 'choose-a-password' --inverte
 
    ![General settings](docs/img/general.png)
 3. **Look around.** Nothing is asked for until you open the **Settings** page, where the browser prompts for the admin name and password you chose.
-4. **Add your electricity prices** (optional): Settings → *Electricity tariff*. The cost card on the Overview appears once a day price is set.
+4. **Add your electricity prices** (optional): Settings → General → *Electricity tariff*. The cost card on the Overview shows costs once a day price is set.
 5. **Turn on Telegram alerts** (optional): see [Alerts and AI agents](docs/alerts-and-agents.md).
 
 ## A tour
@@ -93,7 +94,7 @@ sudo bash install.sh --yes --user admin --password 'choose-a-password' --inverte
 
 ![Charts](docs/img/charts.png)
 
-Pick 1 h to 30 d. Every chart shows the last, mean and maximum value, and the daily energy bars at the bottom go back 30 days.
+Pick 1 h to 30 d, or a single day with **Pick a day**. Every chart shows the last, mean and maximum value, and the daily energy bars at the bottom go back 30 days.
 
 ### Devices
 
@@ -105,13 +106,13 @@ Inverter, battery (with temperature, BMS limits and fault codes), data logger an
 
 ![Events](docs/img/events.png)
 
-Every grid outage with its start, duration and battery level before and after, plus alarms with decoded fault names. A red banner and a runtime estimate appear on the Overview during an outage.
+Every grid outage with its start, duration and battery level before and after, plus alarms with decoded fault names, for 7 to 90 days or a single day. **Grid quality** shows how often the voltage and frequency left the standard's band. A red banner and a runtime estimate appear on the Overview during an outage.
 
 ### Electricity cost
 
 ![Cost](docs/img/cost.png)
 
-Open it from the cost card on the Overview. Every day is priced with the rates that applied at that time, split into day and night zones.
+Open it from the cost card on the Overview. Every day is priced with the rates that applied at that time, split into day and night zones; pick a day for its details.
 
 ### On your phone
 
@@ -185,9 +186,9 @@ Updates only ever install tagged releases, never unreleased code, and your setti
 ```bash
 (cd /opt/solis-monitor && sudo docker compose down -v)    # -v also deletes the stored history
 sudo systemctl disable --now solis-monitor-update.timer 2>/dev/null               # nightly updates, if turned on
-sudo systemctl disable --now solis-monitor-dashboard-update.path solis-monitor-dashboard-backup.path 2>/dev/null   # from the dashboard
+sudo systemctl disable --now solis-monitor-dashboard-update.path solis-monitor-dashboard-backup.path solis-monitor-backup.timer 2>/dev/null   # from the dashboard
 sudo rm -rf /opt/solis-monitor /usr/local/bin/solis-monitor /etc/systemd/system/solis-monitor-update.* \
-            /etc/systemd/system/solis-monitor-dashboard-*
+            /etc/systemd/system/solis-monitor-dashboard-* /etc/systemd/system/solis-monitor-backup.*
 sudo systemctl daemon-reload
 ```
 
