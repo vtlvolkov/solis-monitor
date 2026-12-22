@@ -153,6 +153,41 @@ def _overlaps(a0, a1, b0, b1) -> bool:
     return a0 < b1 and b0 < a1
 
 
+def _evaluate(kept: dict[str, dict], outages, now: datetime, tz: str):
+    """Every planned outage that is over, matched with the recorded ones, and the unplanned outages.
+    planned: [{start, end, actual: (start, end, ongoing) | None, delay_s, overrun_s, held}]; unplanned: [(start, end)]."""
+    zone = ZoneInfo(tz)
+    actual = [(a.astimezone(zone), (b or now).astimezone(zone), b is None) for a, b in outages]
+    planned = planned_intervals(kept, tz)
+    possible = planned_intervals(kept, tz, kinds=("Possible",))
+    tol = timedelta(seconds=TOLERANCE_S)
+    results = []
+    for p0, p1 in planned:
+        if p1 > now:
+            continue                                           # not over yet
+        near = [x for x in actual if _overlaps(x[0], x[1], p0 - tol, p1)]
+        r = {"start": p0, "end": p1, "actual": None, "delay_s": None, "overrun_s": None, "held": False}
+        if near:
+            a0, a1, ongoing = min(near, key=lambda x: abs((x[0] - p0).total_seconds()))
+            r.update(actual=(a0, a1, ongoing), delay_s=(a0 - p0).total_seconds(), held=abs((a0 - p0).total_seconds()) <= TOLERANCE_S,
+                     overrun_s=None if ongoing else (a1 - p1).total_seconds())
+        results.append(r)
+    covered = {date.fromisoformat(k) for k, v in kept.items() if v.get("status") == "ScheduleApplies"}
+    allowed = planned + possible
+    unplanned = [(a0, a1) for a0, a1, _ in actual
+                 if a0.date() in covered and a1 > a0 and not any(_overlaps(a0, a1, p0 - tol, p1 + tol) for p0, p1 in allowed)]
+    return actual, planned, results, unplanned
+
+
+def _totals(results, unplanned) -> dict:
+    delays = [r["delay_s"] for r in results if r["delay_s"] is not None]
+    overruns = [r["overrun_s"] for r in results if r["overrun_s"] is not None]
+    return {"planned": len(results), "held": sum(r["held"] for r in results), "missed": sum(r["actual"] is None for r in results),
+            "unplanned": len(unplanned), "unplanned_s": round(sum((b - a).total_seconds() for a, b in unplanned)),
+            "start_delay_min": round(statistics.median(delays) / 60) if delays else None,
+            "overrun_min": round(statistics.median(overruns) / 60) if overruns else None, "matched": len(overruns)}
+
+
 def compare(days: dict[str, dict], outages: list[tuple[datetime, datetime | None]], now: datetime, tz: str) -> dict:
     """The card's numbers: planned outages that are over, how many held (an outage began within 30 minutes of the
     planned start), missed ones, unplanned outages (on a kept day, touching no planned or possible slot), the median
@@ -165,52 +200,69 @@ def compare(days: dict[str, dict], outages: list[tuple[datetime, datetime | None
             "start_delay_min": None, "overrun_min": None, "matched": 0, "verdict_extra_min": None, "days": []}
     if not kept:
         return base
-    actual = [(a.astimezone(zone), (b or now).astimezone(zone), b is None) for a, b in outages]
-    planned = planned_intervals(kept, tz)
-    possible = planned_intervals(kept, tz, kinds=("Possible",))
-    tol = timedelta(seconds=TOLERANCE_S)
-    delays, overruns = [], []
-    for p0, p1 in planned:
-        if p1 > now:
-            continue                                           # not over yet
-        near = [x for x in actual if _overlaps(x[0], x[1], p0 - tol, p1)]
-        base["planned"] += 1
-        if not near:
-            base["missed"] += 1
-            continue
-        a0, a1, ongoing = min(near, key=lambda x: abs((x[0] - p0).total_seconds()))
-        delay = (a0 - p0).total_seconds()
-        if abs(delay) <= TOLERANCE_S:
-            base["held"] += 1
-        delays.append(delay)
-        if not ongoing:
-            overruns.append((a1 - p1).total_seconds())
-    covered = {date.fromisoformat(k) for k, v in kept.items() if v.get("status") == "ScheduleApplies"}
-    allowed = planned + possible
-    for a0, a1, _ in actual:
-        if a0.date() not in covered or a1 <= a0:
-            continue
-        if any(_overlaps(a0, a1, p0 - tol, p1 + tol) for p0, p1 in allowed):
-            continue
-        base["unplanned"] += 1
-        base["unplanned_s"] += round((a1 - a0).total_seconds())
-    if delays:
-        base["start_delay_min"] = round(statistics.median(delays) / 60)
-    if overruns:
-        base["overrun_min"] = round(statistics.median(overruns) / 60)
-        base["matched"] = len(overruns)
-        if len(overruns) >= MIN_MATCHES and base["overrun_min"] > 0:
-            base["verdict_extra_min"] = min(MAX_EXTRA_MIN, base["overrun_min"])
+    actual, planned, results, unplanned = _evaluate(kept, outages, now, tz)
+    base.update(_totals(results, unplanned))
+    if base["matched"] >= MIN_MATCHES and base["overrun_min"] > 0:
+        base["verdict_extra_min"] = min(MAX_EXTRA_MIN, base["overrun_min"])
     for back in range(SHOW_DAYS):
         d = now.date() - timedelta(days=back)
-        if d.isoformat() not in kept:
-            continue
-        midnight = datetime(d.year, d.month, d.day, tzinfo=zone)
-        nxt = midnight + timedelta(days=1)
-        base["days"].append({"date": d.isoformat(),
-                             "planned": _clip(planned, midnight, nxt),
-                             "actual": _clip([(a, b) for a, b, _ in actual], midnight, min(nxt, now))})
+        if d.isoformat() in kept:
+            base["days"].append(_day_strip(d, planned, actual, now, zone))
     return base
+
+
+def _day_strip(d: date, planned, actual, now: datetime, zone) -> dict:
+    midnight = datetime(d.year, d.month, d.day, tzinfo=zone)
+    nxt = midnight + timedelta(days=1)
+    return {"date": d.isoformat(), "planned": _clip(planned, midnight, nxt), "actual": _clip([(a, b) for a, b, _ in actual], midnight, min(nxt, now))}
+
+
+def period(days: dict[str, dict], outages: list[tuple[datetime, datetime | None]], now: datetime, tz: str,
+           first: date, last: date) -> dict:
+    """Schedule vs reality over the local days first..last (the Events page: the last 7/30/90 days, or one day).
+    The totals count planned outages that began on those days and unplanned ones that began on them; `per_day` has
+    each kept day's counts and minutes (planned and without grid) for the trend; one day also lists every outage."""
+    zone = ZoneInfo(tz)
+    now = now.astimezone(zone)
+    kept = {k: v for k, v in days.items() if date.fromisoformat(k) <= now.date()}
+    out = {"first": first.isoformat(), "last": last.isoformat(), "since": min(kept) if kept else None,
+           "days_counted": 0, **_totals([], []), "per_day": [], "slots": None, "strip": None}
+    if not kept:
+        return out
+    actual, planned, results, unplanned = _evaluate(kept, outages, now, tz)
+    inside = lambda t: first <= t.date() <= last  # noqa: E731
+    res = [r for r in results if inside(r["start"])]
+    unp = [u for u in unplanned if inside(u[0])]
+    out.update(_totals(res, unp))
+    d = first
+    while d <= last:
+        key = d.isoformat()
+        if kept.get(key, {}).get("status") == "ScheduleApplies":
+            midnight = datetime(d.year, d.month, d.day, tzinfo=zone)
+            nxt = midnight + timedelta(days=1)
+            day_res = [r for r in res if r["start"].date() == d]
+            overruns = [r["overrun_s"] for r in day_res if r["overrun_s"] is not None]
+            out["days_counted"] += 1
+            out["per_day"].append({
+                "date": key,
+                "planned_min": sum(x["end"] - x["start"] for x in _clip(planned, midnight, nxt)),
+                "off_min": sum(x["end"] - x["start"] for x in _clip([(a, b) for a, b, _ in actual], midnight, min(nxt, now))),
+                "held": sum(r["held"] for r in day_res),
+                "late": sum(r["actual"] is not None and not r["held"] for r in day_res),
+                "missed": sum(r["actual"] is None for r in day_res),
+                "unplanned": sum(u[0].date() == d for u in unp),
+                "overrun_min": round(statistics.median(overruns) / 60) if overruns else None})
+        d += timedelta(days=1)
+    if first == last and first.isoformat() in kept:
+        out["strip"] = _day_strip(first, planned, actual, now, zone)
+        hm = lambda t: t.astimezone(zone).strftime("%H:%M")  # noqa: E731
+        out["slots"] = [{"planned": [hm(r["start"]), hm(r["end"])],
+                         "actual": [hm(r["actual"][0]), None if r["actual"][2] else hm(r["actual"][1])] if r["actual"] else None,
+                         "delay_min": round(r["delay_s"] / 60) if r["delay_s"] is not None else None,
+                         "overrun_min": round(r["overrun_s"] / 60) if r["overrun_s"] is not None else None,
+                         "held": r["held"]} for r in res] + \
+                        [{"planned": None, "actual": [hm(a), hm(b)], "delay_min": None, "overrun_min": None, "held": False} for a, b in unp]
+    return out
 
 
 def _clip(spans, midnight: datetime, stop: datetime) -> list[dict]:

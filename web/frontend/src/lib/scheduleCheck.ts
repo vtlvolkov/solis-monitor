@@ -1,5 +1,5 @@
 // Schedule vs reality (Overview card), from /api/outage-schedule/check (poller/schedule_check.py `compare`).
-import { locale, t } from './i18n';
+import { locale, t, tx } from './i18n';
 
 export interface CheckSpan { start: number; end: number }   // minutes from local midnight
 export interface CheckDay { date: string; planned: CheckSpan[]; actual: CheckSpan[] }
@@ -43,3 +43,29 @@ export function verdictLine(p: CheckPayload): { tone: 'ok' | 'muted'; text: stri
   if (m < k) return { tone: 'muted', text: t('Matched outages so far: {m} of {k}. After that the battery verdict allows for late returns.', { m, k }) };
   return null;
 }
+
+// The Events page: one period (the last 7/30/90 days or one day), from /api/outage-schedule/check?days=|date=.
+export interface PeriodDay {
+  date: string; planned_min: number; off_min: number;
+  held: number; late: number; missed: number; unplanned: number; overrun_min: number | null;
+}
+export interface PeriodSlot {
+  planned: [string, string] | null;             // HH:MM–HH:MM, null for an unplanned outage
+  actual: [string, string | null] | null;       // null: missed; end null: still going
+  delay_min: number | null; overrun_min: number | null; held: boolean;
+}
+export interface PeriodPayload {
+  configured: boolean; group?: string; tolerance_min?: number;
+  first?: string; last?: string; since?: string | null; days_counted?: number;
+  planned?: number; held?: number; missed?: number; unplanned?: number; unplanned_s?: number;
+  start_delay_min?: number | null; overrun_min?: number | null; matched?: number;
+  per_day?: PeriodDay[]; slots?: PeriodSlot[] | null; strip?: CheckDay | null;
+}
+
+export type SlotState = 'held' | 'late' | 'missed' | 'unplanned';
+export const slotState = (s: PeriodSlot): SlotState =>
+  !s.planned ? 'unplanned' : !s.actual ? 'missed' : s.held ? 'held' : 'late';
+export const SLOT_TEXT: Record<SlotState, string> = { held: tx('held'), late: tx('late'), missed: tx('missed'), unplanned: tx('unplanned') };
+
+/** "+12 min", "−5 min", "0 min" for the day table. */
+export const plusMin = (m: number | null): string => (m == null ? '—' : `${m > 0 ? '+' : m < 0 ? '−' : ''}${Math.abs(m)} ${t('min')}`);

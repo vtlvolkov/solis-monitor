@@ -71,7 +71,7 @@ def make_handler(ctl: Controller):
             routes = {"/settings": ctl.settings, "/settings/cached": ctl.cached_settings,
                       "/device": ctl.devices and ctl.devices.read, "/battery-capacity": ctl.battery_capacity, "/retention": ctl.retention,
                       "/inverter": ctl.inverter_address, "/mqtt": ctl.mqtt_config, "/system-health": ctl.system_health,
-                      "/outages": ctl.outage_schedule, "/outages/config": ctl.outage_config, "/outages/check": ctl.outage_check,
+                      "/outages": ctl.outage_schedule, "/outages/config": ctl.outage_config, "/outages/check": lambda: ctl.outage_period(q.get("days"), q.get("date")) if ("days" in q or "date" in q) else ctl.outage_check(),
                       "/forecast": ctl.solar_forecast, "/forecast/hours": ctl.solar_forecast_hours, "/forecast/config": ctl.forecast_config,
                       "/outages/groups": lambda: ctl.outage_groups(q.get("source")),
                       "/outages/streets": lambda: ctl.outage_streets(q.get("source"), q.get("q")),

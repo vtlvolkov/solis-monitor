@@ -1,9 +1,11 @@
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from outages import OutageStore, OutageWatcher
-from schedule_check import ScheduleHistory, compare, events_flux, outage_events, planned_intervals
+from schedule_check import ScheduleHistory, compare, events_flux, outage_events, period, planned_intervals
 
 KYIV = ZoneInfo("Europe/Kyiv")
 
@@ -141,3 +143,40 @@ def test_the_short_warning_says_it_counts_the_late_return(tmp_path):
     w.check_alerts()
     assert any("counting the usual 30 min late return" in s for s in sent)
     assert timedelta(minutes=30) == timedelta(minutes=w.check()["verdict_extra_min"])
+
+
+def test_period_counts_only_the_chosen_days_and_lists_one_day():
+    days = kept((14, [(8, 12, "Definite")]), (15, [(8, 12, "Definite")]), (16, [(10, 14, "Definite"), (20, 22, "Definite")]))
+    outages = [(at(14, 8), at(14, 13)),                  # before the period
+               (at(15, 8, 45), at(15, 12, 20)),          # late: 45 min after the planned start
+               (at(15, 20), at(15, 21)),                 # unplanned
+               (at(16, 10, 5), at(16, 14, 30))]          # held; 20–22 did not come
+    r = period(days, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 15), date(2026, 12, 17))
+    assert (r["planned"], r["held"], r["missed"], r["unplanned"], r["unplanned_s"]) == (3, 1, 1, 1, 3600)
+    assert r["days_counted"] == 2 and r["since"] == "2026-12-14" and r["slots"] is None and r["strip"] is None
+    assert r["per_day"][0] == {"date": "2026-12-15", "planned_min": 240, "off_min": 275, "held": 0, "late": 1,
+                               "missed": 0, "unplanned": 1, "overrun_min": 20}
+    one = period(days, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 16), date(2026, 12, 16))
+    assert one["strip"]["planned"] == [{"start": 600, "end": 840}, {"start": 1200, "end": 1320}]
+    assert one["slots"] == [
+        {"planned": ["10:00", "14:00"], "actual": ["10:05", "14:30"], "delay_min": 5, "overrun_min": 30, "held": True},
+        {"planned": ["20:00", "22:00"], "actual": None, "delay_min": None, "overrun_min": None, "held": False}]
+    old = period(days, outages, at(17, 9), "Europe/Kyiv", date(2026, 9, 1), date(2026, 9, 1))
+    assert old["days_counted"] == 0 and old["slots"] is None and old["since"] == "2026-12-14"
+    assert period({}, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 15), date(2026, 12, 15))["since"] is None
+
+
+def test_the_watcher_checks_the_period_asked_for(tmp_path):
+    st = OutageStore(str(tmp_path))
+    st.set_config("yasno-kyiv", "3.1", {})
+    w = OutageWatcher(st, FakeYasno({}), "Europe/Kyiv", clock=lambda: at(17, 9).timestamp(), events=lambda: [])
+    w.history.data = {"source": "yasno-kyiv", "group": "3.1", "days": kept((16, [(10, 12, "Definite")]))}
+    r = w.period(days=30)
+    assert r["configured"] and r["first"] == "2026-11-18" and r["last"] == "2026-12-17" and r["missed"] == 1
+    assert w.period(day="2026-12-16")["slots"][0]["actual"] is None
+    assert w.period(day="2026-01-01")["days_counted"] == 0
+    for bad in ({"days": 5}, {"day": "2026-12-18"}, {"day": "nonsense"}):
+        with pytest.raises(ValueError):
+            w.period(**bad)
+    st.set_config(None, None, {})
+    assert w.period(days=7) == {"configured": False}
