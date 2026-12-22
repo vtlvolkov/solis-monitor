@@ -21,9 +21,14 @@ def build(ctx: Context) -> APIRouter:
         return JSONResponse(body, status_code=status)
 
     @r.get("/api/outage-schedule/check")
-    async def api_outage_check():
-        """Open and read-only like the schedule: how well it matched the recorded outages (the poller compares)."""
-        status, body = await poller(control.outage_check)
+    async def api_outage_check(days: int | None = Query(None), date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$")):
+        """Open and read-only like the schedule: how well it matched the recorded outages (the poller compares).
+        days (7, 30, 90) or date: that period, for the Events page; neither: the whole kept history, for the Overview."""
+        if days is not None and days not in (7, 30, 90):
+            return JSONResponse({"detail": "days must be 7, 30 or 90"}, status_code=400)
+        if days is not None and date is not None:
+            return JSONResponse({"detail": "days or date, not both"}, status_code=400)
+        status, body = await poller(lambda: control.outage_check(days, date))
         return JSONResponse(body, status_code=status)
 
     @r.get("/api/settings/outage-schedule")

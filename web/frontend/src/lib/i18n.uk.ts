@@ -2,6 +2,25 @@
 // match the key. Strings that come from the poller (fault and status names) are included too.
 // A missing key falls back to English, see i18n.test.ts for the checks.
 export const UK: Record<string, string> = {
+  // --- Schedule vs reality on the Events page
+  "held": "справдилось",
+  "late": "із запізненням",
+  "missed": "не було",
+  "unplanned": "позапланове",
+  "min": "хв",
+  "{n} missed": "{n} не було",
+  "Planned hours and hours without grid per day": "Години за графіком і години без мережі по днях",
+  "Power came back, minutes after the planned end": "Коли повернулося світло, хвилин після планового кінця",
+  "a planned outage did not come": "планового відключення не було",
+  "an unplanned outage": "позапланове відключення",
+  "Planned": "За графіком",
+  "Went off": "Зникло",
+  "Came back": "Повернулося",
+  "No planned outages on this day.": "Цього дня планових відключень не було.",
+  "No planned outage on this day has ended yet.": "Цього дня ще не закінчилося жодне планове відключення.",
+  "Schedule vs reality · last {n} days": "Графік і реальність · останні {n} днів",
+  "No schedule kept for this period. The schedule is kept since {date}.": "За цей період графік не збережено. Графік зберігається з {date}.",
+  "Held means the power went off within {tol} minutes of the planned start. Each day is compared with its schedule as it stood when the day began.": "«Справдився» означає, що світло зникло в межах {tol} хв від планового початку. Кожен день порівнюється з графіком, яким він був на початок дня.",
   // --- Schedule vs reality
   "Schedule vs reality": "Графік і реальність",
   "How well the outage schedule matched when the power really went off and came back.": "Наскільки графік відключень збігався з тим, коли світло насправді зникало й поверталося.",

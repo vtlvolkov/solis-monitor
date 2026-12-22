@@ -4,12 +4,14 @@ import { DayPicker, useDayParam } from '../components/DayPicker';
 import { eventsExportUrl, savedSeparator } from '../lib/export';
 import { goTo } from '../lib/nav';
 import { DayTimeline } from '../components/DayTimeline';
+import { ScheduleCheckPeriod } from '../components/ScheduleCheckPeriod';
 import { dayLabel, duration, outageBatteryKwh, spansInDay, withinDay } from '../lib/day';
 import type { DeviceInfo } from '../lib/devices';
 import { ago, clockTime } from '../lib/format';
 import { locale, t, tp } from '../lib/i18n';
 import type { LiveState } from '../lib/live';
 import { usePoll, type EventItem, type EventsPayload } from '../lib/poll';
+import type { PeriodPayload } from '../lib/scheduleCheck';
 import { formatHours, gridLost, runtimeHours } from '../lib/runtime';
 import { kwh } from '../lib/format';
 
@@ -67,6 +69,9 @@ export function Events({ live, now }: { live: LiveState; now: number }) {
   // The lists wait for the answer about this day or range; the Now card can use any answer, they all describe the present.
   const data = raw && (raw.date ?? null) === day && (day || raw.days === days) ? raw : null;
   const info = usePoll<DeviceInfo>('/api/devices', 60_000).data;
+  const check = usePoll<PeriodPayload>(day ? `/api/outage-schedule/check?date=${day}` : `/api/outage-schedule/check?days=${days}`, 300_000);
+  const span = (p: PeriodPayload) => (p.first && p.last ? Math.round((Date.parse(p.last) - Date.parse(p.first)) / 86_400_000) + 1 : 0);
+  const period = check.data && (!check.data.configured || (day ? check.data.first === day && check.data.last === day : span(check.data) === days)) ? check.data : null;
   const f = live.data?.fields;
   const lost = !!live.data?.time && (gridLost(f) || !!raw?.outage_now);
   const activeAlarms = info?.inverter.alarms ?? [];
@@ -148,6 +153,8 @@ export function Events({ live, now }: { live: LiveState; now: number }) {
             )}
           </Card>
         )}
+
+        <ScheduleCheckPeriod p={period} error={check.error} days={days} day={day} />
 
         <Card title="Power outages">
           {!data ? <Skeleton h={120} /> : (

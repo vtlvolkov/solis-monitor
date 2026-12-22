@@ -19,7 +19,8 @@ class Control:
             raise PollerUnavailable("refused")
         return 200, {"configured": True, "group": "3.1", "days": [], "next": None, "battery": None}
 
-    def outage_check(self):
+    def outage_check(self, days=None, date=None):
+        self.calls.append(("check", days, date))
         return 200, {"configured": True, "planned": 4, "held": 3, "days": []}
 
     def outage_config(self):
@@ -48,6 +49,17 @@ def test_the_overview_reads_the_schedule_without_the_login():
     assert client(Control(down=True)).get("/api/outage-schedule").status_code == 502
     r = c.get("/api/outage-schedule/check")
     assert r.status_code == 200 and r.json()["held"] == 3
+
+
+def test_the_events_page_asks_for_a_period_or_a_day():
+    control = Control()
+    c = client(control)
+    assert c.get("/api/outage-schedule/check?days=30").status_code == 200
+    assert c.get("/api/outage-schedule/check?date=2026-12-19").status_code == 200
+    assert control.calls == [("check", 30, None), ("check", None, "2026-12-19")]
+    for q in ("days=5", "days=7&date=2026-12-19", "date=19.12.2026"):
+        assert c.get(f"/api/outage-schedule/check?{q}").status_code in (400, 422)
+    assert len(control.calls) == 2
 
 
 def test_settings_and_the_address_lookup_go_through_the_poller_behind_the_login():

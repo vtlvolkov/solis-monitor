@@ -273,6 +273,13 @@ class Controller:
         """Schedule vs reality: the kept schedule compared with the recorded outages."""
         return self._watcher().check()
 
+    def outage_period(self, days=None, day=None) -> dict:
+        """Schedule vs reality over the last 7/30/90 days or one local day (the Events page)."""
+        try:
+            return self._watcher().period(int(days) if days is not None else None, day)
+        except ValueError as exc:
+            raise ControlError(400, str(exc)) from exc
+
     # ------------------------------------------------------------------ the solar forecast (the app's own setting)
     def _forecaster(self):
         if self.forecast is None:

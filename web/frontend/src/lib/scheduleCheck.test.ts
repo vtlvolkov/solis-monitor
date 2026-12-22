@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkState, heldPct, signedMin, verdictLine, type CheckPayload } from './scheduleCheck';
+import { checkState, heldPct, plusMin, signedMin, slotState, verdictLine, type CheckPayload } from './scheduleCheck';
 
 const base: CheckPayload = {
   configured: true, group: '3.1', tolerance_min: 30, min_matches: 5, since: '2026-12-14', days_counted: 3,
@@ -25,5 +25,13 @@ describe('schedule vs reality', () => {
     expect(verdictLine(base)).toEqual({ tone: 'muted', text: 'Matched outages so far: 3 of 5. After that the battery verdict allows for late returns.' });
     expect(verdictLine({ ...base, matched: 7, verdict_extra_min: 20 })?.text).toBe('The battery verdict for planned outages now counts the usual 20 min overrun.');
     expect(verdictLine({ ...base, matched: 7, overrun_min: -5 })).toBeNull();        // the power comes back early: nothing to add
+  });
+  it('names how each outage of a day went', () => {
+    const slot = { planned: ['10:00', '14:00'] as [string, string], actual: ['10:05', '14:30'] as [string, string], delay_min: 5, overrun_min: 30, held: true };
+    expect(slotState(slot)).toBe('held');
+    expect(slotState({ ...slot, held: false })).toBe('late');
+    expect(slotState({ ...slot, actual: null, held: false })).toBe('missed');
+    expect(slotState({ ...slot, planned: null, held: false })).toBe('unplanned');
+    expect([plusMin(12), plusMin(-5), plusMin(0), plusMin(null)]).toEqual(['+12 min', '−5 min', '0 min', '—']);
   });
 });

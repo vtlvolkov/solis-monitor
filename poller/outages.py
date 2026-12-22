@@ -37,7 +37,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import schedule_check
@@ -191,10 +191,10 @@ def parse_mirror(data: dict, group: str, tz: str, now: datetime) -> tuple[list[d
     today = now.astimezone(zone).date()
     days = []
     for offset in (0, 1):
-        date = today + timedelta(days=offset)
-        midnight = datetime(date.year, date.month, date.day, tzinfo=zone)
+        on = today + timedelta(days=offset)
+        midnight = datetime(on.year, on.month, on.day, tzinfo=zone)
         hours = next((d.get(key) for ts, d in by_day.items()
-                      if isinstance(d, dict) and str(ts).isdigit() and datetime.fromtimestamp(int(ts), zone).date() == date), None)
+                      if isinstance(d, dict) and str(ts).isdigit() and datetime.fromtimestamp(int(ts), zone).date() == on), None)
         days.append({"date": midnight.isoformat(), "status": "ScheduleApplies" if isinstance(hours, dict) else "WaitingForSchedule",
                      "slots": mirror_slots(hours) if isinstance(hours, dict) else []})
     updated = None
@@ -494,6 +494,31 @@ class OutageWatcher:
         v = verdict(a, b + timedelta(minutes=extra or 0), now, soc, floor, capacity, self.profile(), load_w, battery_w,
                     max_soc or 100.0, self.tz, pv=pv)
         return {**v, "overrun_min": extra} if v else v
+
+    def period(self, days: int | None = None, day: str | None = None) -> dict:
+        """Schedule vs reality over the last `days` (7, 30 or 90) local days, or over one local day (YYYY-MM-DD)."""
+        source, group = self.store.source, self.store.group
+        if not source or not group:
+            return {"configured": False}
+        today = self.now().date()
+        if day is not None:
+            try:
+                first = last = date.fromisoformat(day)
+            except (TypeError, ValueError):
+                raise ValueError("date must be YYYY-MM-DD") from None
+            if first > today:
+                raise ValueError("that day has not come yet")
+        elif days in (7, 30, 90):
+            first, last = today - timedelta(days=days - 1), today
+        else:
+            raise ValueError("days must be 7, 30 or 90")
+        try:
+            outages = self.events()
+        except Exception as exc:
+            log.debug("outage events for the schedule check: %s", exc)
+            outages = []
+        return {"configured": True, "group": group, "tolerance_min": schedule_check.TOLERANCE_S // 60,
+                **schedule_check.period(self.history.days(source, group), outages, self.now(), self.tz, first, last)}
 
     def check(self) -> dict:
         """Schedule vs reality (schedule_check.compare) for the current source and group; recomputed every 10 minutes."""
