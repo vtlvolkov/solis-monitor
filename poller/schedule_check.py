@@ -1,9 +1,8 @@
 """Schedule vs reality: how well the published outage schedule matched the grid outages the poller recorded.
 
-The schedule is only ever fetched for today and tomorrow, so `ScheduleHistory` keeps each day's planned slots as they
-stood when the day began (the last copy fetched before its local midnight, or the first one seen that day when it was
-published later or the poller was off), for `KEEP_DAYS`. A change made during the day therefore counts as the schedule
-not holding. `compare()` matches those planned outages with the recorded ones (measurement `solis_event`, kind
+The schedule is only ever fetched for today and tomorrow, and it is revised during the day, so `ScheduleHistory` keeps
+each planned slot as last published before it was due to start, for `KEEP_DAYS`: a slot moved or cancelled in time is
+not a missed one, while a change published after its start leaves it as it was. `compare()` matches those planned outages with the recorded ones (measurement `solis_event`, kind
 `outage`), and its `overrun_min` lets the battery verdict plan for the power coming back as late as it usually does.
 """
 from __future__ import annotations
@@ -27,8 +26,8 @@ SHOW_DAYS = 7
 
 # ---------------------------------------------------------------- what is kept in /data
 class ScheduleHistory:
-    """{"source", "group", "days": {"YYYY-MM-DD": {"status", "slots": [{start, end, type}], "final"}}} in outage-history.json.
-    A day is `final` once a copy of it was seen after its midnight: later fetches leave it alone."""
+    """{"source", "group", "days": {"YYYY-MM-DD": {"status", "slots": [{start, end, type}]}}} in outage-history.json.
+    (Days kept by v0.16-v0.17 also have a "final" flag, no longer used.)"""
 
     NAME = "outage-history.json"
 
@@ -67,8 +66,10 @@ class ScheduleHistory:
                 return {}
             return dict(self.data["days"])
 
-    def record(self, source: str, group: str, days: list[dict], now: datetime) -> None:
-        """Note a freshly fetched schedule (outages.parse_group / parse_mirror days). `now` is in the site's zone."""
+    def record(self, source: str, group: str, days: list[dict], now: datetime, published: str | None = None) -> None:
+        """Note a freshly fetched schedule (outages.parse_group / parse_mirror days). `now` is in the site's zone;
+        `published` is the source's own update time, as a change made just before a slot is often fetched after it."""
+        as_of = _published(published, now)
         with self.lock:
             if self.data.get("source") != source or self.data.get("group") != group:
                 self.data = {"source": source, "group": group, "days": {}}
@@ -78,18 +79,18 @@ class ScheduleHistory:
                 if d is None:
                     continue
                 key = d.isoformat()
-                started = d <= now.date()
                 old = kept.get(key)
-                if old is not None and old.get("final"):
-                    continue                                   # as it stood when the day began: never rewritten
-                if old is not None and started:
-                    kept[key] = {**old, "final": True}         # the copy from before midnight stands
-                    changed = True
-                    continue
+                if old is not None and d < now.date():
+                    continue                                   # that day is over
                 if day.get("status") not in ("ScheduleApplies", "EmergencyShutdowns"):
                     continue                                   # nothing published yet: wait for it
-                entry = {"status": day["status"], "final": started,
+                entry = {"status": day["status"],
                          "slots": [{"start": s["start"], "end": s["end"], "type": s.get("type", "Definite")} for s in day.get("slots") or []]}
+                if old is not None and d == now.date():
+                    if not old["status"] == entry["status"] == "ScheduleApplies":
+                        continue                               # emergency shutdowns came or went: the day stays as it was
+                    midnight = datetime(d.year, d.month, d.day, tzinfo=now.tzinfo)
+                    entry["slots"] = _revise(old["slots"], entry["slots"], (as_of - midnight).total_seconds() / 60)
                 if old != entry:
                     kept[key] = entry
                     changed = True
@@ -99,6 +100,26 @@ class ScheduleHistory:
                 changed = True
             if changed:
                 self._write()
+
+
+def _published(value, now: datetime) -> datetime:
+    """When this version of the schedule was published, never later than now; now when the source does not say."""
+    try:
+        at = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return now
+    return min(now, at.replace(tzinfo=now.tzinfo) if at.tzinfo is None else at.astimezone(now.tzinfo))
+
+
+def _revise(old: list[dict], new: list[dict], minute: float) -> list[dict]:
+    """Today's slots after a version published at `minute` of the day: those due by then stay as they were, later ones
+    follow the new version. A later slot the new version joined to one already due (19:30-22:00 and 23:00-23:30
+    became 19:30-23:30) is still planned, so it stays too."""
+    due = [s for s in old if s["start"] <= minute]
+    later = [s for s in new if s["start"] > minute]
+    joined = [s for s in old if s["start"] > minute
+              and any(n["start"] <= minute and s["end"] <= n["end"] and s["type"] == n["type"] for n in new)]
+    return sorted(due + joined + later, key=lambda s: s["start"])
 
 
 def _local_date(value, zone) -> date | None:
@@ -153,6 +174,16 @@ def _overlaps(a0, a1, b0, b1) -> bool:
     return a0 < b1 and b0 < a1
 
 
+def _belongs(a0, a1, p0, p1) -> bool:
+    """Is this outage the planned one? It began within the tolerance of the planned start, or at least half of the
+    shorter of the two lies inside the slot (give or take the tolerance). Only touching the slot is not enough: an
+    outage at 14:10-17:36 is not the 09:00-14:30 one coming five hours late."""
+    tol = timedelta(seconds=TOLERANCE_S)
+    if abs(a0 - p0) <= tol:
+        return True
+    return min(a1, p1 + tol) - max(a0, p0 - tol) >= min(a1 - a0, p1 - p0) / 2
+
+
 def _evaluate(kept: dict[str, dict], outages, now: datetime, tz: str):
     """Every planned outage that is over, matched with the recorded ones, and the unplanned outages.
     planned: [{start, end, actual: (start, end, ongoing) | None, delay_s, overrun_s, held}]; unplanned: [(start, end)]."""
@@ -165,7 +196,7 @@ def _evaluate(kept: dict[str, dict], outages, now: datetime, tz: str):
     for p0, p1 in planned:
         if p1 > now:
             continue                                           # not over yet
-        near = [x for x in actual if _overlaps(x[0], x[1], p0 - tol, p1)]
+        near = [x for x in actual if _overlaps(x[0], x[1], p0 - tol, p1) and _belongs(x[0], x[1], p0, p1)]
         r = {"start": p0, "end": p1, "actual": None, "delay_s": None, "overrun_s": None, "held": False}
         if near:
             a0, a1, ongoing = min(near, key=lambda x: abs((x[0] - p0).total_seconds()))
@@ -175,7 +206,7 @@ def _evaluate(kept: dict[str, dict], outages, now: datetime, tz: str):
     covered = {date.fromisoformat(k) for k, v in kept.items() if v.get("status") == "ScheduleApplies"}
     allowed = planned + possible
     unplanned = [(a0, a1) for a0, a1, _ in actual
-                 if a0.date() in covered and a1 > a0 and not any(_overlaps(a0, a1, p0 - tol, p1 + tol) for p0, p1 in allowed)]
+                 if a0.date() in covered and a1 > a0 and not any(_belongs(a0, a1, p0, p1) for p0, p1 in allowed)]
     return actual, planned, results, unplanned
 
 
@@ -190,7 +221,7 @@ def _totals(results, unplanned) -> dict:
 
 def compare(days: dict[str, dict], outages: list[tuple[datetime, datetime | None]], now: datetime, tz: str) -> dict:
     """The card's numbers: planned outages that are over, how many held (an outage began within 30 minutes of the
-    planned start), missed ones, unplanned outages (on a kept day, touching no planned or possible slot), the median
+    planned start), missed ones, unplanned outages (on a kept day, belonging to no planned or possible slot), the median
     start delay and overrun (when the power came back against the planned end), and the last days for the strip."""
     zone = ZoneInfo(tz)
     now = now.astimezone(zone)

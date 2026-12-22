@@ -139,7 +139,7 @@ export function ScheduleCheckPeriod({ p, error, days, day }: { p: PeriodPayload 
         <>
           {!day && <Stats p={p} />}
           {day ? <Day p={p} /> : <Trend p={p} />}
-          <div class="setting-hint">{t('Held means the power went off within {tol} minutes of the planned start. Each day is compared with its schedule as it stood when the day began.', { tol: p.tolerance_min ?? 30 })}</div>
+          <div class="setting-hint">{t('Held means the power went off within {tol} minutes of the planned start. Each planned outage is taken from the last schedule published before it was due to start.', { tol: p.tolerance_min ?? 30 })}</div>
         </>
       )}
     </Card>

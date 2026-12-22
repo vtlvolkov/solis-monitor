@@ -19,23 +19,52 @@ def day(d, slots, status="ScheduleApplies"):
             "slots": [{"start": a * 60, "end": b * 60, "type": t} for a, b, t in slots]}
 
 
-def test_history_keeps_the_day_as_it_stood_when_it_began(tmp_path):
+def test_history_keeps_each_slot_as_last_published_before_it_began(tmp_path):
     h = ScheduleHistory(str(tmp_path))
-    # the evening before: tomorrow published, then changed; the last copy before midnight stands
+    # the evening before: tomorrow published, then changed
     h.record("yasno-kyiv", "3.1", [day(10, [(8, 12, "Definite")]), day(11, [(14, 18, "Definite")])], at(10, 20))
     h.record("yasno-kyiv", "3.1", [day(10, [(8, 12, "Definite")]), day(11, [(15, 19, "Definite")])], at(10, 23))
-    # during the day it changes again: kept as before
+    # moved during the day, before it was due: the new times count; changed once it was due: they do not
     h.record("yasno-kyiv", "3.1", [day(11, [(16, 20, "Definite")]), day(12, [], "WaitingForSchedule")], at(11, 9))
+    h.record("yasno-kyiv", "3.1", [day(11, [(16, 18, "Definite"), (21, 23, "Definite")])], at(11, 17))
+    h.record("yasno-kyiv", "3.1", [day(11, [])], at(12, 0, 5))      # yesterday, fetched once more after midnight
     days = h.days("yasno-kyiv", "3.1")
-    assert days["2026-12-11"]["slots"] == [{"start": 900, "end": 1140, "type": "Definite"}] and days["2026-12-11"]["final"]
+    assert days["2026-12-11"]["slots"] == [{"start": 960, "end": 1200, "type": "Definite"}, {"start": 1260, "end": 1380, "type": "Definite"}]
     assert "2026-12-12" not in days                                 # nothing published yet
-    # published only after its midnight: the first copy seen that day
-    h.record("yasno-kyiv", "3.1", [day(12, [(10, 12, "Definite")])], at(12, 7))
-    h.record("yasno-kyiv", "3.1", [day(12, [(10, 14, "Definite")])], at(12, 8))
+    h.record("yasno-kyiv", "3.1", [day(12, [(10, 12, "Definite")])], at(12, 7))        # published only that day
+    h.record("yasno-kyiv", "3.1", [day(12, [(10, 14, "Definite")])], at(12, 10, 5))
     assert ScheduleHistory(str(tmp_path)).days("yasno-kyiv", "3.1")["2026-12-12"]["slots"][0]["end"] == 720   # saved to disk
     assert h.days("yasno-kyiv", "20.1") == {}                       # another group's history says nothing
     h.record("yasno-kyiv", "20.1", [day(12, [])], at(12, 9))
     assert list(h.days("yasno-kyiv", "20.1")) == ["2026-12-12"] and h.days("yasno-kyiv", "3.1") == {}
+
+
+def test_a_change_counts_from_when_it_was_published_not_fetched(tmp_path):
+    h = ScheduleHistory(str(tmp_path))
+    slots = lambda: [(s["start"] / 60, s["end"] / 60) for s in h.days("s", "2.2")["2026-12-22"]["slots"]]
+    h.record("s", "2.2", [day(22, [(9, 13, "Definite"), (17, 21, "Definite")])], at(22, 8, 45), "2026-12-22T07:48:00+02:00")
+    # 09:00 moved to 10:00 at 08:38, fetched at 09:01
+    h.record("s", "2.2", [day(22, [(10, 13, "Definite"), (17, 21, "Definite")])], at(22, 9, 1), "2026-12-22T08:38:00+02:00")
+    assert slots() == [(10, 13), (17, 21)]
+    # shortened while it was on, and the evening one moved: only the evening one follows
+    h.record("s", "2.2", [day(22, [(10, 12, "Definite"), (18, 21, "Definite")])], at(22, 10, 32), "2026-12-22T10:25:00+02:00")
+    assert slots() == [(10, 13), (18, 21)]
+    h.record("s", "2.2", [day(22, [])], at(22, 11), "not a time")    # cancelled; without a usable time, now counts
+    assert slots() == [(10, 13)]
+
+
+def test_a_later_slot_joined_to_one_already_due_stays_planned(tmp_path):
+    h = ScheduleHistory(str(tmp_path))
+    h.record("s", "2.2", [day(21, [(19, 22, "Definite"), (23, 24, "Definite")])], at(21, 15))
+    h.record("s", "2.2", [day(21, [(19, 24, "Definite")])], at(21, 21))
+    assert [(s["start"], s["end"]) for s in h.days("s", "2.2")["2026-12-21"]["slots"]] == [(1140, 1320), (1380, 1440)]
+
+
+def test_emergency_shutdowns_during_the_day_leave_it_as_it_was(tmp_path):
+    h = ScheduleHistory(str(tmp_path))
+    h.record("s", "2.2", [day(21, [(19, 22, "Definite")])], at(21, 8))
+    h.record("s", "2.2", [day(21, [], "EmergencyShutdowns")], at(21, 9))
+    assert h.days("s", "2.2")["2026-12-21"] == {"status": "ScheduleApplies", "slots": [{"start": 1140, "end": 1320, "type": "Definite"}]}
 
 
 def test_history_forgets_old_days(tmp_path):
@@ -82,6 +111,18 @@ def test_compare_counts_held_missed_unplanned_and_the_usual_lateness():
     assert r["verdict_extra_min"] is None                            # fewer than 5 finished matches
     assert [d["date"] for d in r["days"]] == ["2026-12-16", "2026-12-15", "2026-12-14"]
     assert r["days"][0] == {"date": "2026-12-16", "planned": [{"start": 600, "end": 840}], "actual": [{"start": 900, "end": 960}]}
+
+
+def test_an_outage_that_only_touches_a_slot_is_unplanned_not_hours_late():
+    # seen live on 2026-12-21: 14:10-17:36 overlapped the last 20 minutes of 09:00-14:30 and read "311 min later"
+    days = {"2026-12-21": {"status": "ScheduleApplies", "final": True,
+                           "slots": [{"start": 540, "end": 870, "type": "Definite"}, {"start": 1170, "end": 1410, "type": "Definite"}]}}
+    r = compare(days, [(at(21, 14, 10), at(21, 17, 36))], at(22, 9), "Europe/Kyiv")
+    assert (r["planned"], r["held"], r["missed"], r["unplanned"], r["unplanned_s"]) == (2, 0, 2, 1, 206 * 60)
+    assert r["start_delay_min"] is None and r["overrun_min"] is None and r["matched"] == 0
+    # the power flickering just after it came back is still that slot's, and a late outage inside the slot still matches
+    r = compare(kept((14, [(8, 12, "Definite")])), [(at(14, 9), at(14, 12, 5)), (at(14, 12, 10), at(14, 12, 20))], at(15, 9), "Europe/Kyiv")
+    assert (r["missed"], r["unplanned"], r["matched"], r["start_delay_min"]) == (0, 0, 1, 60)
 
 
 def test_compare_allows_for_the_overrun_after_enough_matches():
