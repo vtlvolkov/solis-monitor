@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.17.0"
+version: "0.17.1"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,10 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  Schedule vs reality on the Events page
+  Schedule vs reality shows the right values
 
-  - Events page: how the planned outage schedule matched real outages over 7, 30 or 90 days, with the time without grid and the late return per day
-  - Pick a single day to see its timeline and each outage as held, late, missed or unplanned
-  - History starts when v0.16.0 was installed, so longer periods fill up over time
+  - An outage that only touches the edge of a planned slot no longer reads as that slot coming hours late: it counts as unplanned, and the slot as missed
+  - Each planned outage is compared with the last schedule published before it was due to start, so slots moved or cancelled in time no longer count as missed
+  - Days already kept stay as they are; the new comparison applies to slots that start after the update
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor

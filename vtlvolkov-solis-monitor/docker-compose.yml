@@ -32,7 +32,7 @@ services:
       retries: 12
 
   poller:
-    image: ghcr.io/vtlvolkov/solis-monitor-poller:v0.17.0@sha256:0043ebdc16731fdbbc007088314b31276adf3d86700161abce3f3307634995e0
+    image: ghcr.io/vtlvolkov/solis-monitor-poller:v0.17.1@sha256:5a7c5201d77b9e92f02f28a188be294fbf3c3742ae0dbc4eb67aecca71b51f07
     user: "1000:1000"
     restart: on-failure
     depends_on:
@@ -83,7 +83,7 @@ services:
       - ${APP_DATA_DIR}/data/poller:/data
 
   web:
-    image: ghcr.io/vtlvolkov/solis-monitor-web:v0.17.0@sha256:39d230640f8952318a0cfdfb3bad8e65367d02d59474c249d93e66d53a7c3232
+    image: ghcr.io/vtlvolkov/solis-monitor-web:v0.17.1@sha256:7af98ee15e5494638862778b81b2760940c8147bae937e0d0457e438aab81c01
     user: "1000:1000"
     restart: on-failure
     depends_on:
