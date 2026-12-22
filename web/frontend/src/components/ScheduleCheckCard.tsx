@@ -1,4 +1,4 @@
-// Schedule vs reality (Overview card): each day's planned outages, as published before the day began, against the
+// Schedule vs reality (Overview card): each day's planned outages, as last published before each was due to start, against the
 // outages the inverter recorded. The poller keeps the schedule history and compares (poller/schedule_check.py).
 import { t } from '../lib/i18n';
 import { goTo } from '../lib/nav';

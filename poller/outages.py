@@ -408,7 +408,7 @@ class OutageWatcher:
         self.pv = pv                                           # moment -> expected PV W (the solar forecast), or None
         self.last_error: str | None = None
         self._alerted: set[str] = set()                        # "before:<start>", "short:<start>" already sent
-        # Schedule vs reality: each day's schedule as it stood when the day began, and the recorded outages
+        # Schedule vs reality: each planned slot as last published before its start, and the recorded outages
         # (`events()`: (start, end or None) from solis_event) to compare it with
         self.history = history if history is not None else schedule_check.ScheduleHistory(store.dir)
         self.events = events
@@ -439,7 +439,7 @@ class OutageWatcher:
         self.last_error = None
         self.store.keep_schedule(new)
         try:
-            self.history.record(source, group, days, self.now())
+            self.history.record(source, group, days, self.now(), new["updated_on"])
         except OSError as exc:
             log.warning("outage schedule history: %s", exc)
         if old and old.get("group") == group and self.store.alerts["changes"]:

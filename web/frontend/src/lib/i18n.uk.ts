@@ -20,7 +20,7 @@ export const UK: Record<string, string> = {
   "No planned outage on this day has ended yet.": "Цього дня ще не закінчилося жодне планове відключення.",
   "Schedule vs reality · last {n} days": "Графік і реальність · останні {n} днів",
   "No schedule kept for this period. The schedule is kept since {date}.": "За цей період графік не збережено. Графік зберігається з {date}.",
-  "Held means the power went off within {tol} minutes of the planned start. Each day is compared with its schedule as it stood when the day began.": "«Справдився» означає, що світло зникло в межах {tol} хв від планового початку. Кожен день порівнюється з графіком, яким він був на початок дня.",
+  "Held means the power went off within {tol} minutes of the planned start. Each planned outage is taken from the last schedule published before it was due to start.": "«Справдився» означає, що світло зникло в межах {tol} хв від планового початку. Кожне планове відключення береться з останнього графіка, опублікованого до його початку.",
   // --- Schedule vs reality
   "Schedule vs reality": "Графік і реальність",
   "How well the outage schedule matched when the power really went off and came back.": "Наскільки графік відключень збігався з тим, коли світло насправді зникало й поверталося.",
