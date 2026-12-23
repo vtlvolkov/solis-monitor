@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.18.0"
+version: "0.19.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,10 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  a weekly report in Telegram
+  five ways to draw the power flow
 
-  - Every Monday, last week against the week before: outages, how the planned schedule held, solar, consumption, grid energy, cost and what night charging saved
-  - Turn it on at Settings → General → Weekly report, choose the hour, preview last week's message or send it at once
-  - Off until you turn it on; needs the Telegram bot already used for alerts
+  - Overview → Customize: choose how the power-flow card is drawn. Classic (the original, still the default), Diagram (line width by power, gauge rings), House (your home in cross-section), River (streams by share of power) or Day dial (today around the clock)
+  - Under the new drawings a sentence says what is going on, with the time to full or empty, the night rate or the next planned outage
+  - The TV page follows the chosen drawing
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
