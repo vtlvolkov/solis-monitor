@@ -218,7 +218,7 @@ button { font: inherit; color: inherit; }
 .tariff-form input, .tariff-form select { min-height: 44px; padding: 0 12px; font: inherit; font-size: 1rem; color: var(--c-text); background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 10px; min-width: 0; width: 100%; }
 .tariff-form input:focus-visible, .tariff-form select:focus-visible { outline: 2px solid var(--c-inverter); outline-offset: 1px; }
 .tariff-form input:disabled, .tariff-form select:disabled { opacity: 0.5; }
-.tariff-when, .tariff-form .btn { grid-column: 1 / -1; }
+.tariff-when, .tariff-form .btn, .tariff-form .update-actions { grid-column: 1 / -1; }
 .tariff-when-row { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .tariff-form .btn { justify-self: start; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1016,3 +1016,6 @@ i.ok { background: var(--c-ok); }
 .sc-chip.missed { color: var(--c-muted); }
 .sc-chip.unplanned { color: var(--c-danger); background: rgba(230, 80, 80, 0.12); }
 .sc-day-big .sc-axis { margin-left: 0; }
+
+/* Weekly report (Settings): the message as Telegram shows it */
+.report-preview { margin: 12px 0 0; padding: 12px; font: inherit; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 10px; }

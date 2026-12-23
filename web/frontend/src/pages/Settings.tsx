@@ -13,6 +13,7 @@ import { ForecastSettingsCard } from '../components/ForecastSettingsCard';
 import { RetentionCard } from '../components/RetentionCard';
 import { TariffCard } from '../components/TariffCard';
 import { UpdateCard } from '../components/UpdateCard';
+import { WeeklyReportCard } from '../components/WeeklyReportCard';
 import { goTo } from '../lib/nav';
 import { SETTINGS_TABS, tabFrom, type SettingsTab } from '../lib/settingsTabs';
 import { ApiError, getJson } from '../lib/api';
@@ -485,6 +486,7 @@ export function Settings({ live, now }: { live: LiveState; now: number }) {
             <OutageSourceCard />
             <ForecastSettingsCard />
           </div>
+          <WeeklyReportCard />
         </>
       )}
       {tab === 'battery' && (

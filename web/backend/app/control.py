@@ -100,6 +100,10 @@ class ControlClient:
     def system_health(self) -> tuple[int, dict]:
         return self._call("GET", "/system-health", timeout=10)
 
+    def send_report(self, text: str) -> tuple[int, dict]:
+        """The weekly report's text, delivered by the poller to its Telegram chat before it answers."""
+        return self._call("POST", "/report", {"text": text}, timeout=25)
+
     def inverter_address(self) -> tuple[int, dict]:
         return self._call("GET", "/inverter")
 

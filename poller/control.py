@@ -341,6 +341,19 @@ class Controller:
     def test_mqtt(self, body: dict) -> dict:
         return self._mqtt().test(body)
 
+    def send_report(self, text) -> dict:
+        """The weekly report the web service wrote (it has the tariff and the costs, only the poller has the bot).
+        Sent while the caller waits, so it can try again later when Telegram does not take it."""
+        if not isinstance(text, str) or not text.strip() or len(text) > 3500:
+            raise ControlError(400, "text must have 1 to 3500 characters")
+        if self.telegram is None or not self.telegram.enabled:
+            raise ControlError(409, "Telegram is not set up.")
+        try:
+            self.telegram.deliver(text)
+        except Exception as exc:
+            raise ControlError(502, f"Telegram did not take the message: {self.telegram.last_error}") from exc
+        return {"sent": True}
+
     def outage_config(self) -> dict:
         w = self._watcher()
         return {"source": w.store.source, "group": w.store.group, "alerts": w.store.alerts, "overview": w.store.show_card, "error": w.last_error,
