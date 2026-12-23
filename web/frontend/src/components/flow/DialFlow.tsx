@@ -11,7 +11,7 @@ import { colors, scene } from '../../lib/tokens';
 import { Icon } from '../icons';
 import { clampSoc, Kw, Label, socText, Water, type FlowProps } from './parts';
 
-const CX = 400, CY = 318, RIM = 280, BASE = 190, CORE = 118;
+const CX = 400, CY = 326, RIM = 290, BASE = 197, CORE = 124;
 const angle = (h: number) => (h / 24) * 2 * Math.PI + Math.PI / 2;            // midnight at the bottom, clockwise
 const at = (h: number, r: number): [number, number] => [CX + r * Math.cos(angle(h)), CY + r * Math.sin(angle(h))];
 const xy = (h: number, r: number) => at(h, r).map((v) => v.toFixed(1)).join();
@@ -27,7 +27,7 @@ function Corner({ id, right, y, icon, label, watts, color, down }: { id: string;
     <g>
       <g transform={`translate(${right ? x - 30 : x + 30} ${y}) scale(1.1)`} style={{ color: down ? colors.danger : on ? color : colors.inactive }}>{icon}</g>
       <Label x={x} y={y + 57} anchor={anchor} fill={down ? colors.danger : colors.muted}>{label}</Label>
-      <Kw id={id} x={x} y={y + 92} watts={watts} anchor={anchor} fill={on ? colors.text : colors.muted} />
+      <Kw id={id} x={x} y={y + 93} watts={watts} size={34} anchor={anchor} fill={on ? colors.text : colors.muted} />
     </g>
   );
 }
@@ -38,22 +38,22 @@ export function DialFlow({ fields: f, now, outage, planned, cost, solar }: FlowP
   const sun = usePoll<{ hours: [number, number][] }>(solar?.configured ? '/api/forecast/hours' : null, 900_000).data;
   const slot = Math.floor(hourOf(date) * 2);
   const bars = useMemo(() => dialBars(hist, sun?.hours ?? [], solar?.load_by_hour, new Date(now)), [hist, sun, solar, slot, today]);
-  const scale = dialScale(bars, 70, 56);
+  const scale = dialScale(bars, 73, 58);
   const night = nightArc(cost?.tariff.night_start, cost?.tariff.night_end), outages = outageArcs(planned?.days, today);
   const w = computeFlows(f), h = hourOf(date), [hx, hy] = at(h, RIM);
   const level = CY + CORE - (2 * CORE * clampSoc(f.battery_soc)) / 100;
   const bar = (i: number, r: number, watts: number | null, color: string, width: number, ahead: boolean) => (watts != null && Math.abs(watts * scale) >= 1
     ? <path d={`M${xy((i + 0.5) * (24 / SLOTS), r)}L${xy((i + 0.5) * (24 / SLOTS), r + watts * scale * (r > BASE ? 1 : -1))}`} stroke={color} stroke-width={width} opacity={ahead ? 0.28 : 1} /> : null);
   return (
-    <svg viewBox="0 -4 800 640">
+    <svg viewBox="0 -2 800 656">
       <defs><clipPath id="fl-core"><circle cx={CX} cy={CY} r={CORE - 6} /></clipPath></defs>
       <circle cx={CX} cy={CY} r={RIM} fill="none" stroke={colors.surface2} stroke-width={16} />
       {night && <RimArc a={night} color={colors.gridAlt} kind="night" />}
       {outages.map((a) => <RimArc key={a.from} a={a} color={colors.danger} kind="outage" />)}
       <circle cx={CX} cy={CY} r={BASE} fill="none" stroke={colors.border} stroke-width={2} />
       {bars.map((b, i) => <g key={i}>{bar(i, BASE + 4, b.pv, colors.pv, 15, b.ahead)}{bar(i, BASE - 4, b.load, colors.load, 11, b.ahead)}</g>)}
-      {[0, 6, 12, 18].map((n) => { const [x, y] = at(n, 308); return <Label key={n} x={x} y={y + 7} size={20} weight={600}>{String(n).padStart(2, '0')}</Label>; })}
-      <path d={`M${xy(h, 146)}L${hx.toFixed(1)},${hy.toFixed(1)}`} stroke={colors.text} stroke-width={4} stroke-linecap="round" />
+      {[0, 6, 12, 18].map((n) => { const [x, y] = at(n, 318); return <Label key={n} x={x} y={y + 7} size={20} weight={600}>{String(n).padStart(2, '0')}</Label>; })}
+      <path d={`M${xy(h, 152)}L${hx.toFixed(1)},${hy.toFixed(1)}`} stroke={colors.text} stroke-width={4} stroke-linecap="round" />
       <circle class="fl-pulse" cx={hx} cy={hy} r={11} fill={colors.text} />
 
       <circle cx={CX} cy={CY} r={CORE} fill={scene.core} stroke={colors.battery} stroke-width={4} />
@@ -67,8 +67,8 @@ export function DialFlow({ fields: f, now, outage, planned, cost, solar }: FlowP
 
       <Corner id="pv" y={42} icon={<Icon.pv />} label={t('PV')} watts={f.pv_power} color={colors.pv} />
       <Corner id="grid" right y={42} icon={<Icon.grid />} label={outage ? t('No grid') : w.grid.reversed ? t('Grid, export') : t('Grid')} watts={f.grid_power} color={colors.grid} down={outage} />
-      <Corner id="backup" y={530} icon={<Icon.backup />} label={t('Backup Load')} watts={f.backup_load_power} color={colors.load} />
-      <Corner id="gridLoad" right y={530} icon={<Icon.house />} label={t('Grid Load')} watts={f.house_load_power} color={colors.load} />
+      <Corner id="backup" y={546} icon={<Icon.backup />} label={t('Backup Load')} watts={f.backup_load_power} color={colors.load} />
+      <Corner id="gridLoad" right y={546} icon={<Icon.house />} label={t('Grid Load')} watts={f.house_load_power} color={colors.load} />
     </svg>
   );
 }
