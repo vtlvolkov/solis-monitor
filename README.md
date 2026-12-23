@@ -9,7 +9,7 @@
 
 ## What you get
 
-- **Live power flow** between solar, grid, battery and your house, updated every 10 seconds, with gauges that turn amber and red as you approach the inverter's limits.
+- **Live power flow** between solar, grid, battery and your house, updated every 10 seconds, drawn in one of five ways you choose, with gauges that turn amber and red as you approach the inverter's limits.
 - **Backup runtime estimate**: how long the battery would last if the grid went out right now, and until when it lasts at your usual load.
 - **Solar forecast** from Open-Meteo, corrected by what your panels really make: today, tomorrow and the day after, by the hour on the Overview and as a line on the charts, a warning (and Telegram) when tomorrow will be weak, and the expected sun counted in the planned-outage battery verdict.
 - **Planned outages** (графік відключень; Kyiv and Dnipro via Yasno, Kyiv Oblast, Dnipro Oblast and Odesa via DTEK community data): the next outage for your address, whether the battery will last through it, and Telegram warnings before it. The dashboard also keeps each day's schedule and compares it with when the power really went off and came back (on the Overview, and over 7, 30 or 90 days or any single day on the Events page), so the battery verdict allows for outages that usually run late.
@@ -89,6 +89,12 @@ sudo bash install.sh --yes --user admin --password 'choose-a-password' --inverte
 5. **Turn on Telegram alerts** (optional): see [Alerts and AI agents](docs/alerts-and-agents.md).
 
 ## A tour
+
+### Power flow, five ways
+
+![The five power-flow drawings](docs/img/power-flow.png)
+
+Press **Customize** on the Overview and pick how the power flow is drawn. **Classic** is the default; the pictures of the Overview, the phone and the TV on this page show **House**, **Diagram** and **Day dial**. The TV view follows your choice. [What each one shows](docs/dashboard.md).
 
 ### Charts
 
