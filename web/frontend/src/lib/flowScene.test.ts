@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { acLink, caption, dialBars, dialScale, lineWidth, nightArc, outageArcs, river, RUN_PERIOD, runSeconds, sky, sunTimes, type CaptionInput } from './flowScene';
+import { describe, expect, it } from 'vitest';
+import { acLink, dialBars, dialScale, lineWidth, nightArc, outageArcs, river, RUN_PERIOD, runSeconds, sky, sunTimes } from './flowScene';
 import { DEFAULT_FLOW, FLOW_STYLES, normalizeFlow } from './flowStyle';
-import { setLang } from './i18n';
 
 const LAYOUT_PY = join(__dirname, '..', '..', '..', 'backend', 'app', 'layout.py');
 const SUNNY = { pv_power: 2170, grid_power: 0, house_load_power: 190, battery_power_signed: 1710, backup_load_power: 280 };
@@ -102,38 +101,5 @@ describe('the day dial', () => {
     expect(outageArcs([day('2026-12-21', 'ScheduleApplies'), day('2026-12-22', 'ScheduleApplies')], '2026-12-21')).toEqual([{ from: 2, to: 6, possible: false }]);
     expect(outageArcs([day('2026-12-21', 'EmergencyShutdowns')], '2026-12-21')).toEqual([]);
     expect(outageArcs(undefined, '2026-12-21')).toEqual([]);
-  });
-});
-
-describe('the sentence', () => {
-  afterEach(() => setLang('en'));
-  const NOW = Date.parse('2026-12-21T11:10:00Z');
-  const say = (o: Partial<CaptionInput>) => caption({ fields: SUNNY, outage: false, now: NOW, fullIn: null, hoursLeft: null, next: null, rate: null, currency: 'UAH', ...o });
-  const next = (inH: number, ongoing = false) => ({ start: new Date(NOW + inH * 3.6e6).toISOString(), end: new Date(NOW + (inH + 4) * 3.6e6).toISOString(), duration_s: 14400, in_s: inH * 3600, ongoing });
-
-  it('a sunny day', () => {
-    const c = say({ fullIn: 0.67, next: next(1) });
-    expect(c.title).toBe('The sun covers the whole house and charges the battery.');
-    expect(c.facts[0]).toBe('full in ≈ 40 min');
-    expect(c.facts[1]).toMatch(/^outage planned at /);
-  });
-  it('night charging says the rate', () => {
-    const c = say({ fields: NIGHT, rate: { zone: 'night', price: 2.16, until: '07:00' } });
-    expect(c.title).toBe('Charging the battery from the grid at the night rate.');
-    expect(c.facts).toEqual(['2.16 UAH/kWh until 07:00']);
-    expect(say({ fields: NIGHT }).title).toBe('Charging the battery from the grid.');
-  });
-  it('an outage says how long the battery lasts and when the power is due', () => {
-    const c = say({ fields: DARK, outage: true, hoursLeft: 5.8, next: next(-1, true) });
-    expect(c.title).toBe('No grid. The battery carries the backup load.');
-    expect(c.facts).toHaveLength(2);
-    expect(say({ fields: { ...DARK, pv_power: 900 }, outage: true }).title).toBe('No grid. The sun and the battery carry the house.');
-  });
-  it('an outage far ahead is not mentioned', () => expect(say({ next: next(20) }).facts).toEqual([]));
-  it('has a sentence for every combination', () => {
-    for (const pv of [0, 1000]) for (const g of [-900, 0, 900]) for (const b of [-900, 0, 900]) {
-      expect(say({ fields: { pv_power: pv, grid_power: g, battery_power_signed: b } }).title).toMatch(/\.$/);
-    }
-    expect(say({ fields: {} }).title).toBe('Almost no power is flowing.');
   });
 });

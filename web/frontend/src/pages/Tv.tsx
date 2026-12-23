@@ -77,7 +77,7 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
   );
 
   const diagram = <div class="tv-flow">{fields
-    ? <PowerFlow look={look} fields={fields} now={now} outage={outage} fullIn={fullIn} hoursLeft={hoursLeft} floor={floor} planned={planned} cost={cost} solar={solar} />
+    ? <PowerFlow look={look} fields={fields} now={now} outage={outage} floor={floor} planned={planned} cost={cost} solar={solar} />
     : <Skeleton h={560} />}</div>;
   const bars = <GaugeBars fields={fields} settings={sched.data} error={sched.error} />;
   const battery = fields

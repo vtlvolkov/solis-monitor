@@ -65,7 +65,7 @@ On the power-flow card, Customize also shows five ways to draw it. The card chan
 - **River**: each stream is as wide as its share of the power at that moment, so compare the numbers, not the widths, between two moments. The battery is a reservoir: charging falls in, discharging rises out.
 - **Day dial**: today as a 24-hour clock with noon on top. PV is drawn outside the circle and load inside, on the same scale; the rim shows the night rate (blue) and planned outages (red, dimmed when only possible). With the [solar forecast](#solar-forecast) set up, the hours still to come show the expected PV and your usual load, dimmed.
 
-Under every drawing but Classic a sentence says what is going on (for example "No grid. The battery carries the backup load."), with the time until the battery is full or empty, the night rate, or the next planned outage within 12 hours. The TV page uses the same drawing.
+The card keeps its size whichever drawing you pick, and the TV page uses the same one.
 
 The layout and the drawing are kept on the server (`/data/overview-layout.json` in the `web-data` volume, `LAYOUT_FILE`), so every screen and browser shows the same page; open screens pick up a change within five minutes. Changing it needs the Settings login (`WEB_BASIC_AUTH`, the browser asks when you press Customize), but not `CONTROL_ENABLED`: nothing goes to the inverter. A layout that matches the default is saved as "default", so cards a later version adds to the default still appear. The TV page keeps its own fixed layout and only follows the drawing.
 

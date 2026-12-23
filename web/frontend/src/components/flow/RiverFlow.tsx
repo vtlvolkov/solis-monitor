@@ -7,9 +7,9 @@ import { t } from '../../lib/i18n';
 import { colors, scene } from '../../lib/tokens';
 import { clampSoc, Kw, Label, socText, Water, type FlowProps } from './parts';
 
-const H = 170, GX = 400, GY = 104;                             // the gate: height for all the power, position
-const TANK = { x: 120, w: 560, top: 520, h: 170 };
-const SIDE_Y: Partial<Record<StreamId, number>> = { pv: 130, grid: 320, backup: 108, gridLoad: 222, export: 345 };
+const H = 180, GX = 400, GY = 108;                             // the gate: height for all the power, position
+const TANK = { x: 110, w: 580, top: 577, h: 194 };
+const SIDE_Y: Partial<Record<StreamId, number>> = { pv: 146, grid: 356, backup: 116, gridLoad: 246, export: 384 };
 const COLOR: Record<StreamId, string> = { pv: colors.pv, grid: colors.grid, battery: colors.battery, backup: colors.load, gridLoad: colors.loadAlt, export: colors.grid };
 
 /** The stream's middle line moved `q` sideways, always drawn the way the energy goes. */
@@ -20,8 +20,8 @@ function course(s: Stream, side: 'left' | 'right', water: number): (q: number) =
     return (q) => `M${x + q},${water}V${y + r}A${r - q},${r - q} 0 0 1 ${x + r},${y + q}H${GX}`;
   }
   if (s.id === 'battery') {
-    const r = s.width / 2 + 20, x = GX + 34 + r;
-    return (q) => `M${GX},${y + q}H${GX + 34}A${r - q},${r - q} 0 0 1 ${x - q},${y + r}V${water}`;
+    const r = s.width / 2 + 20, x = GX + 24 + r;
+    return (q) => `M${GX},${y + q}H${GX + 24}A${r - q},${r - q} 0 0 1 ${x - q},${y + r}V${water}`;
   }
   return side === 'left' ? (q) => `M168,${cy + q}C290,${cy + q} 280,${y + q} ${GX},${y + q}` : (q) => `M${GX},${y + q}C520,${y + q} 510,${cy + q} 632,${cy + q}`;
 }
@@ -70,12 +70,12 @@ export function RiverFlow({ fields: f, outage, floor }: FlowProps) {
   const level = bottom - (room * clampSoc(f.battery_soc)) / 100, line = bottom - (room * clampSoc(floor)) / 100;
   const exporting = w.grid.reversed, water = level + 16;
   return (
-    <svg viewBox="-20 14 840 688">
+    <svg viewBox="-20 16 840 771">
       <defs><clipPath id="fl-tank"><path d={`M${TANK.x + 3},${TANK.top - 12}V${bottom - 22}a19,19 0 0 0 19,19H${TANK.x + TANK.w - 22}a19,19 0 0 0 19,-19V${TANK.top - 12}Z`} /></clipPath></defs>
-      {!width('left', 'pv') && <Dry d={`M168,130C290,130 280,130 ${GX - 10},130`} />}
-      {!exporting && !width('left', 'grid') && <Dry d={`M168,320C290,320 280,254 ${GX - 10},254`} />}
-      {!width('right', 'gridLoad') && <Dry d={`M${GX + 10},222H632`} />}
-      {!width('right', 'backup') && <Dry d={`M${GX + 10},140C520,140 510,108 632,108`} />}
+      {!width('left', 'pv') && <Dry d={`M168,146C290,146 280,146 ${GX - 10},146`} />}
+      {!exporting && !width('left', 'grid') && <Dry d={`M168,356C290,356 280,268 ${GX - 10},268`} />}
+      {!width('right', 'gridLoad') && <Dry d={`M${GX + 10},246H632`} />}
+      {!width('right', 'backup') && <Dry d={`M${GX + 10},150C520,150 510,116 632,116`} />}
       {r.left.map((s) => <Ribbon key={s.id} s={s} side="left" water={water} />)}
       {r.right.map((s) => <Ribbon key={s.id} s={s} side="right" water={water} />)}
       <rect x={GX - 9} y={GY - 10} width={18} height={H + 20} rx={9} fill={colors.inverter} />
@@ -93,11 +93,11 @@ export function RiverFlow({ fields: f, outage, floor }: FlowProps) {
       {floor != null && <><path class="fl-floor" d={`M${TANK.x + 6},${line}H${TANK.x + TANK.w - 6}`} />
         <text x={TANK.x + TANK.w - 14} y={line - 7} font-size={18} text-anchor="end" fill={colors.text} stroke={scene.waterText} class="fl-over">{t('reserve {n}%', { n: Math.round(floor) })}</text></>}
       <g stroke={scene.waterText} class="fl-over">
-        <text x={TANK.x + 26} y={TANK.top + 110} font-size={66} font-weight={700} fill={colors.text} data-testid="soc-badge">{socText(f.battery_soc)}</text>
+        <text x={TANK.x + 26} y={TANK.top + 124} font-size={70} font-weight={700} fill={colors.text} data-testid="soc-badge">{socText(f.battery_soc)}</text>
         {isActive(f.battery_power_signed)
-          ? <><Kw id="battery" x={TANK.x + 208} y={TANK.top + 82} watts={f.battery_power_signed} size={34} anchor="start" unitFill={colors.text} sign={w.battery.reversed ? '−' : '+'} />
-              <Label x={TANK.x + 208} y={TANK.top + 111} anchor="start" fill={colors.text}>{w.battery.reversed ? t('Discharging') : t('Charging')}</Label></>
-          : <Label x={TANK.x + 208} y={TANK.top + 106} size={24} anchor="start" fill={colors.text}>{t('Battery')}</Label>}
+          ? <><Kw id="battery" x={TANK.x + 218} y={TANK.top + 95} watts={f.battery_power_signed} size={34} anchor="start" unitFill={colors.text} sign={w.battery.reversed ? '−' : '+'} />
+              <Label x={TANK.x + 218} y={TANK.top + 125} size={23} anchor="start" fill={colors.text}>{w.battery.reversed ? t('Discharging') : t('Charging')}</Label></>
+          : <Label x={TANK.x + 218} y={TANK.top + 118} size={24} anchor="start" fill={colors.text}>{t('Battery')}</Label>}
       </g>
     </svg>
   );

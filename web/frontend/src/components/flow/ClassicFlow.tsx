@@ -1,4 +1,4 @@
-// "Classic": the first diagram, after the Solis app. Direction by arrows and moving dots; no sentence under it.
+// "Classic": the first diagram, after the Solis app. Direction by arrows and moving dots.
 import type { ComponentChildren } from 'preact';
 import { t, unit } from '../../lib/i18n';
 import { computeFlows, DASH_PERIOD, flowDuration, isActive, type LineId } from '../../lib/flow';
