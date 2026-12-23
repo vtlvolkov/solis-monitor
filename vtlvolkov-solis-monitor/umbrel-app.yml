@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.17.1"
+version: "0.17.2"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,9 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  Schedule vs reality shows the right values
+  Schedule vs reality explains emergency days
 
-  - An outage that only touches the edge of a planned slot no longer reads as that slot coming hours late: it counts as unplanned, and the slot as missed
-  - Each planned outage is compared with the last schedule published before it was due to start, so slots moved or cancelled in time no longer count as missed
-  - Days already kept stay as they are; the new comparison applies to slots that start after the update
+  - Events page: a day with emergency shutdowns now says that the schedule does not apply, instead of "No schedule kept for this period", and still shows that day's outages on the timeline
+  - The numbers do not change: emergency days are left out of the comparison, as before
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
