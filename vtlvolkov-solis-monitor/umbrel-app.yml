@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.17.2"
+version: "0.18.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,9 +36,10 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  Schedule vs reality explains emergency days
+  a weekly report in Telegram
 
-  - Events page: a day with emergency shutdowns now says that the schedule does not apply, instead of "No schedule kept for this period", and still shows that day's outages on the timeline
-  - The numbers do not change: emergency days are left out of the comparison, as before
+  - Every Monday, last week against the week before: outages, how the planned schedule held, solar, consumption, grid energy, cost and what night charging saved
+  - Turn it on at Settings → General → Weekly report, choose the hour, preview last week's message or send it at once
+  - Off until you turn it on; needs the Telegram bot already used for alerts
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
