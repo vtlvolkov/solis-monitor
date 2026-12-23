@@ -11,7 +11,7 @@ import type { NightPayload } from '../lib/night';
 import { ForecastCard } from '../components/ForecastCard';
 import type { ForecastPayload } from '../lib/forecast';
 import { BatteryHealthCard, LoadHeatmapCard, PowerTodayCard, RecentEventsCard, SelfSufficiencyCard } from '../components/MoreCards';
-import { AddCardsDialog, EditBar, LayoutColumns, useLayoutEditor, useSavedLayout } from '../components/OverviewEditor';
+import { AddCardsDialog, EditBar, FlowPicker, LayoutColumns, useLayoutEditor, useSavedLayout } from '../components/OverviewEditor';
 import type { OutagePayload } from '../lib/outages';
 import type { SettingsPayload } from '../lib/settings';
 import { GaugeBars } from '../components/GaugeBars';
@@ -19,6 +19,7 @@ import { Runtime, useAvgLoad, useFullCharge } from '../components/Runtime';
 import { PowerFlow } from '../components/PowerFlow';
 import type { HistoryPayload } from '../lib/api';
 import type { DeviceInfo } from '../lib/devices';
+import { DEFAULT_FLOW } from '../lib/flowStyle';
 import { ago, clockTime } from '../lib/format';
 import { t } from '../lib/i18n';
 import { addCard, defaultLayout, onPage } from '../lib/layout';
@@ -38,7 +39,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const solar = usePoll<ForecastPayload>('/api/forecast', 900_000);
   const forecastByDefault = !!(solar.data?.configured && solar.data.show);   // the same, once the forecast is set up
   const saved = useSavedLayout();
-  const editor = useLayoutEditor(saved.layout ?? defaultLayout(outagesByDefault, forecastByDefault), outagesByDefault, saved.reload, forecastByDefault);
+  const editor = useLayoutEditor(saved.layout ?? defaultLayout(outagesByDefault, forecastByDefault), saved.flow, outagesByDefault, saved.reload, forecastByDefault);
   const [adding, setAdding] = useState(false);
   const layout = editor.edit?.layout ?? saved.layout ?? defaultLayout(outagesByDefault, forecastByDefault);
   const shown = onPage(layout);
@@ -48,7 +49,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const vmin = usePoll<HistoryPayload>(has('grid') ? '/api/history?fields=grid_voltage&range=24h&every=1h&agg=min' : null, 300_000).data;
   const vmax = usePoll<HistoryPayload>(has('grid') ? '/api/history?fields=grid_voltage&range=24h&every=1h&agg=max' : null, 300_000).data;
   const sched = usePoll<SettingsPayload>(has('schedule') || has('gauges') ? '/api/schedule' : null, 120_000);
-  const cost = usePoll<CostPayload>(has('cost') ? '/api/cost' : null, 300_000).data;
+  const cost = usePoll<CostPayload>(has('cost') || has('flow') ? '/api/cost' : null, 300_000).data;
   const night = usePoll<NightPayload>(has('nightsavings') || has('nightplan') ? '/api/night-charging' : null, 300_000);
   const runtime = usePoll<RuntimePayload>(has('runtime') ? '/api/battery-runtime' : null, 120_000);
   const monthEvents = usePoll<EventsPayload>(has('outagestats') ? '/api/events?days=62' : null, 300_000).data;
@@ -56,19 +57,16 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const fullIn = useFullCharge(fields, info);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
   const since = events?.outage_now?.start;
-  const h = runtimeHours(fields?.battery_soc, info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc,
-                         info?.battery.capacity_kwh, fields?.total_load_power);
+  const floor = info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc;
+  const h = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, fields?.total_load_power);
 
   const render = (id: string) => {
     switch (id) {
-      case 'flow':
-        return (
-          <div class="diagram-wrap">
-            {fields ? <PowerFlow fields={fields} /> : live.error
-              ? <div class="diagram-error"><PowerFlow fields={null} /></div>
-              : <Skeleton h={420} />}
-          </div>
-        );
+      case 'flow': {
+        const diagram = <PowerFlow look={editor.edit?.flow ?? saved.flow} fields={fields ?? {}} now={now} outage={outage} fullIn={fullIn} hoursLeft={h}
+                                   floor={floor} planned={planned.data} cost={cost} solar={solar.data} />;
+        return <div class="diagram-wrap">{fields ? diagram : live.error ? <div class="diagram-error">{diagram}</div> : <Skeleton h={420} />}</div>;
+      }
       case 'battery':
         return fields ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} avgLoad={avgLoad} />} />
           : <Card title="Battery"><Skeleton h={56} /></Card>;
@@ -123,12 +121,13 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
       )}
       {editor.edit && (
         <EditBar edit={editor.edit} state={editor.state} outages={outagesByDefault} forecast={forecastByDefault} onAdd={() => setAdding(true)}
-                 onReset={() => editor.set(defaultLayout(outagesByDefault, forecastByDefault))} onCancel={editor.cancel} onSave={editor.save} />
+                 onReset={() => { editor.set(defaultLayout(outagesByDefault, forecastByDefault)); editor.setFlow(DEFAULT_FLOW); }} onCancel={editor.cancel} onSave={editor.save} />
       )}
       {!editor.edit && !shown.size && (
         <div class="banner" role="status">{t('The Overview has no cards. Press Customize to add some.')}</div>
       )}
-      <LayoutColumns layout={layout} editing={!!editor.edit} onChange={editor.set} render={render} />
+      <LayoutColumns layout={layout} editing={!!editor.edit} onChange={editor.set} render={render}
+                     options={(id) => (id === 'flow' && editor.edit ? <FlowPicker value={editor.edit.flow} onChange={editor.setFlow} /> : null)} />
       {adding && editor.edit && (
         <AddCardsDialog layout={layout} onClose={() => setAdding(false)}
                         onAdd={(id) => { editor.set(addCard(layout, id)); setAdding(false); scrollToCard(id); }} />

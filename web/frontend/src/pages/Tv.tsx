@@ -3,6 +3,8 @@ import { BatteryCard, Card, ErrorBanner, LangSwitch, Skeleton, StatusPill, Today
 import { GaugeBars } from '../components/GaugeBars';
 import { OutageStrip } from '../components/OutageCard';
 import type { OutagePayload } from '../lib/outages';
+import type { CostPayload } from '../components/OverviewCards';
+import { useSavedLayout } from '../components/OverviewEditor';
 import { PowerFlow } from '../components/PowerFlow';
 import { Runtime, useAvgLoad, useFullCharge } from '../components/Runtime';
 import { TimeChart } from '../charts/TimeChart';
@@ -11,6 +13,7 @@ import { RANGES, type HistoryPayload, type Range } from '../lib/api';
 import { locale, t } from '../lib/i18n';
 import { useSite } from '../lib/site';
 import { stageFit, stepRange } from '../lib/tv';
+import type { ForecastPayload } from '../lib/forecast';
 import { clockTime, power } from '../lib/format';
 import type { LiveState } from '../lib/live';
 import { usePoll, type EventsPayload } from '../lib/poll';
@@ -57,12 +60,15 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
   const avgLoad = useAvgLoad();
   const sched = usePoll<SettingsPayload>('/api/schedule', 120_000);   // the current limits, for the battery gauges
   const planned = usePoll<OutagePayload>('/api/outage-schedule', 300_000).data;
+  const look = useSavedLayout().flow;                                 // the drawing chosen on the Overview
+  const cost = usePoll<CostPayload>('/api/cost', 300_000).data;
+  const solar = usePoll<ForecastPayload>('/api/forecast', 900_000).data;
   const hist = useFetch<HistoryPayload>(`/api/history?fields=${FIELDS}&range=${range}&every=auto&agg=mean`, REFRESH_MS[range]);
   const h = hist.data;
   const fullIn = useFullCharge(fields, info);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
-  const hoursLeft = runtimeHours(fields?.battery_soc, info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc,
-                                 info?.battery.capacity_kwh, fields?.total_load_power);
+  const floor = info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc;
+  const hoursLeft = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, fields?.total_load_power);
   const chart = (title: string, series: typeof POWER, height: number, opts: { zeroLine?: boolean; minY?: number; maxY?: number; fill?: boolean } = {}) => (
     <Card title={title} class={`chart-card ${opts.fill ? 'chart-fill' : ''}`}>
       {h ? <TimeChart data={h} series={series} height={height} font={18} inline {...opts} />
@@ -70,7 +76,9 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
     </Card>
   );
 
-  const diagram = <div class="tv-flow">{fields ? <PowerFlow fields={fields} /> : <Skeleton h={560} />}</div>;
+  const diagram = <div class="tv-flow">{fields
+    ? <PowerFlow look={look} fields={fields} now={now} outage={outage} fullIn={fullIn} hoursLeft={hoursLeft} floor={floor} planned={planned} cost={cost} solar={solar} />
+    : <Skeleton h={560} />}</div>;
   const bars = <GaugeBars fields={fields} settings={sched.data} error={sched.error} />;
   const battery = fields
     ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} avgLoad={avgLoad} />} />
