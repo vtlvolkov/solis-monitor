@@ -252,12 +252,13 @@ def period(days: dict[str, dict], outages: list[tuple[datetime, datetime | None]
            first: date, last: date) -> dict:
     """Schedule vs reality over the local days first..last (the Events page: the last 7/30/90 days, or one day).
     The totals count planned outages that began on those days and unplanned ones that began on them; `per_day` has
-    each kept day's counts and minutes (planned and without grid) for the trend; one day also lists every outage."""
+    each kept day's counts and minutes (planned and without grid) for the trend; one day also lists every outage.
+    `emergency_days`: kept days with emergency shutdowns, when no schedule applied and nothing is compared."""
     zone = ZoneInfo(tz)
     now = now.astimezone(zone)
     kept = {k: v for k, v in days.items() if date.fromisoformat(k) <= now.date()}
     out = {"first": first.isoformat(), "last": last.isoformat(), "since": min(kept) if kept else None,
-           "days_counted": 0, **_totals([], []), "per_day": [], "slots": None, "strip": None}
+           "days_counted": 0, "emergency_days": 0, **_totals([], []), "per_day": [], "slots": None, "strip": None}
     if not kept:
         return out
     actual, planned, results, unplanned = _evaluate(kept, outages, now, tz)
@@ -265,6 +266,7 @@ def period(days: dict[str, dict], outages: list[tuple[datetime, datetime | None]
     res = [r for r in results if inside(r["start"])]
     unp = [u for u in unplanned if inside(u[0])]
     out.update(_totals(res, unp))
+    out["emergency_days"] = sum(v.get("status") == "EmergencyShutdowns" and first <= date.fromisoformat(k) <= last for k, v in kept.items())
     d = first
     while d <= last:
         key = d.isoformat()

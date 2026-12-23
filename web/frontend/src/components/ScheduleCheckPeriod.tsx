@@ -2,7 +2,7 @@
 // The poller compares (poller/schedule_check.py `period`); this only draws.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { locale, t } from '../lib/i18n';
-import { dayLabel as shortDay, heldPct, plusMin, signedMin, SLOT_TEXT, slotState, type PeriodPayload } from '../lib/scheduleCheck';
+import { dayLabel as shortDay, emptyText, heldPct, plusMin, signedMin, SLOT_TEXT, slotState, type PeriodPayload } from '../lib/scheduleCheck';
 import { Card, Skeleton } from './common';
 
 const pos = (m: number) => `${(m / 1440) * 100}%`;
@@ -85,22 +85,27 @@ function Trend({ p }: { p: PeriodPayload }) {
   );
 }
 
+function DayStrip({ s }: { s: PeriodPayload['strip'] }) {
+  if (!s) return null;
+  return (
+    <div class="sc-days sc-day-big">
+      <div class="sc-axis">{[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} style={{ left: pos(h * 60) }}>{String(h).padStart(2, '0')}</span>)}</div>
+      <div class="sc-row">
+        <div class="sc-track">
+          {[6, 12, 18].map((h) => <i key={h} class="sc-tick" style={{ left: pos(h * 60) }} />)}
+          {s.planned.map((x) => <span key={`p${x.start}`} class="sc-planned" style={{ left: pos(x.start), width: pos(x.end - x.start) }} />)}
+          {s.actual.map((x) => <span key={`a${x.start}`} class="sc-actual" style={{ left: pos(x.start), width: pos(x.end - x.start) }} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Day({ p }: { p: PeriodPayload }) {
   const s = p.strip;
   return (
     <>
-      {s && (
-        <div class="sc-days sc-day-big">
-          <div class="sc-axis">{[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} style={{ left: pos(h * 60) }}>{String(h).padStart(2, '0')}</span>)}</div>
-          <div class="sc-row">
-            <div class="sc-track">
-              {[6, 12, 18].map((h) => <i key={h} class="sc-tick" style={{ left: pos(h * 60) }} />)}
-              {s.planned.map((x) => <span key={`p${x.start}`} class="sc-planned" style={{ left: pos(x.start), width: pos(x.end - x.start) }} />)}
-              {s.actual.map((x) => <span key={`a${x.start}`} class="sc-actual" style={{ left: pos(x.start), width: pos(x.end - x.start) }} />)}
-            </div>
-          </div>
-        </div>
-      )}
+      <DayStrip s={s} />
       {p.slots && p.slots.length > 0 ? (
         <table class="sc-table" data-testid="schedule-day">
           <thead><tr><th>{t('Planned')}</th><th>{t('Without grid')}</th><th>{t('Went off')}</th><th>{t('Came back')}</th><th /></tr></thead>
@@ -128,13 +133,14 @@ export function ScheduleCheckPeriod({ p, error, days, day }: { p: PeriodPayload 
   const title = day ? t('Schedule vs reality') : t('Schedule vs reality · last {n} days', { n: days });
   if (!p) return <Card title={title} class="ev-wide">{error ? <div class="setting-hint">{t(error)}</div> : <Skeleton h={180} />}</Card>;
   if (!p.configured) return null;
-  const empty = !p.days_counted;
+  const empty = emptyText(p);
   return (
     <Card title={title} class="ev-wide sc-card" aside={<span class="muted outage-group">{t('Group {g}', { g: p.group ?? '--' })}</span>}>
       {empty ? (
-        <div class="setting-hint">
-          {p.since ? t('No schedule kept for this period. The schedule is kept since {date}.', { date: shortDay(p.since) }) : t('The schedule is kept from now on. The comparison appears after the first planned outage ends.')}
-        </div>
+        <>
+          {day && <DayStrip s={p.strip} />}
+          <div class="setting-hint" data-testid="schedule-empty">{empty}</div>
+        </>
       ) : (
         <>
           {!day && <Stats p={p} />}

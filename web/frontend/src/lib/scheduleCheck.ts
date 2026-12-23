@@ -56,10 +56,18 @@ export interface PeriodSlot {
 }
 export interface PeriodPayload {
   configured: boolean; group?: string; tolerance_min?: number;
-  first?: string; last?: string; since?: string | null; days_counted?: number;
+  first?: string; last?: string; since?: string | null; days_counted?: number; emergency_days?: number;
   planned?: number; held?: number; missed?: number; unplanned?: number; unplanned_s?: number;
   start_delay_min?: number | null; overrun_min?: number | null; matched?: number;
   per_day?: PeriodDay[]; slots?: PeriodSlot[] | null; strip?: CheckDay | null;
+}
+
+/** Why a period has nothing to compare, or null when it has: emergency shutdowns, or no schedule kept (yet). */
+export function emptyText(p: PeriodPayload): string | null {
+  if (p.days_counted) return null;
+  if (p.emergency_days) return t('Emergency shutdowns: the schedule does not apply, so there is nothing to compare.');
+  if (p.since) return t('No schedule kept for this period. The schedule is kept since {date}.', { date: dayLabel(p.since) });
+  return t('The schedule is kept from now on. The comparison appears after the first planned outage ends.');
 }
 
 export type SlotState = 'held' | 'late' | 'missed' | 'unplanned';
