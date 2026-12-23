@@ -14,7 +14,7 @@ CARD_IDS = ("flow", "battery", "gauges", "grid", "outages", "schedule", "today",
             "runtime", "outagestats", "schedulecheck")
 COLUMNS = ("left", "right")
 # How the power-flow card is drawn; the first one is the default. lib/flowStyle.ts has the same list (checked there too).
-FLOW_STYLES = ("nodes", "house", "river", "dial")
+FLOW_STYLES = ("classic", "nodes", "house", "river", "dial")
 KEEP = object()        # set(): leave the saved style as it is
 
 

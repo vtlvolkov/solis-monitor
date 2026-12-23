@@ -1062,6 +1062,7 @@ export const UK: Record<string, string> = {
   "Not fetched yet": "Ще не отримано", "Updated {ago} ago": "Оновлено {ago} тому",
 
   // --- the power-flow drawings
+  "Classic": "Класична", "The original diagram, with arrows and moving dots.": "Початкова схема зі стрілками й рухомими точками.",
   "Diagram": "Схема", "River": "Річка", "Day dial": "Доба", "Power flow style": "Вигляд потоків потужності",
   "Lines thicken with power; each ring shows the share of 6 kW.": "Лінії товщають із потужністю, кожне кільце показує частку від 6 кВт.",
   "Your home in cross-section, with the sun, the battery and the power line.": "Ваш будинок у розрізі: сонце, батарея і лінія електромережі.",

@@ -57,14 +57,15 @@ Code: `web/backend` (FastAPI) and `web/frontend` (Vite + Preact + uPlot). `web/D
 
 **Customize** in the Overview's header turns the cards into a layout you can change: drag a card by its **⠿ Move** handle (mouse or finger) within its column or to the other one, remove it with **✕**, and bring cards back or add new ones with **+ Add cards**. With the keyboard, focus the handle and use the arrow keys. **Save** keeps the layout, **Cancel** forgets every change since you pressed Customize, and **Reset to default** brings back the original page and diagram. On a phone the two columns stack, left first.
 
-On the power-flow card, Customize also shows four ways to draw it. The card changes as you press them, and **Save** keeps the choice:
+On the power-flow card, Customize also shows five ways to draw it. The card changes as you press them, and **Save** keeps the choice:
 
-- **Diagram** (the default): the inverter and five circles. Lines get thicker and faster with more power, each ring shows the share of 6 kW, and the battery circle fills to its charge.
+- **Classic** (the default): the original diagram, with arrows and moving dots.
+- **Diagram**: the same layout with more in it. Lines get thicker and faster with more power, each ring shows the share of 6 kW, and the battery circle fills to its charge.
 - **House**: your home in cross-section. The sun or the moon stands where the clock says (sunrise and sunset are approximate, for mid-latitudes), the battery cabinet fills to its charge with a dashed line at the backup floor, and in an outage the line to the pylon is cut.
 - **River**: each stream is as wide as its share of the power at that moment, so compare the numbers, not the widths, between two moments. The battery is a reservoir: charging falls in, discharging rises out.
 - **Day dial**: today as a 24-hour clock with noon on top. PV is drawn outside the circle and load inside, on the same scale; the rim shows the night rate (blue) and planned outages (red, dimmed when only possible). With the [solar forecast](#solar-forecast) set up, the hours still to come show the expected PV and your usual load, dimmed.
 
-Under each drawing a sentence says what is going on (for example "No grid. The battery carries the backup load."), with the time until the battery is full or empty, the night rate, or the next planned outage within 12 hours. The TV page uses the same drawing.
+Under every drawing but Classic a sentence says what is going on (for example "No grid. The battery carries the backup load."), with the time until the battery is full or empty, the night rate, or the next planned outage within 12 hours. The TV page uses the same drawing.
 
 The layout and the drawing are kept on the server (`/data/overview-layout.json` in the `web-data` volume, `LAYOUT_FILE`), so every screen and browser shows the same page; open screens pick up a change within five minutes. Changing it needs the Settings login (`WEB_BASIC_AUTH`, the browser asks when you press Customize), but not `CONTROL_ENABLED`: nothing goes to the inverter. A layout that matches the default is saved as "default", so cards a later version adds to the default still appear. The TV page keeps its own fixed layout and only follows the drawing.
 

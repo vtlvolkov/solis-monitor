@@ -66,7 +66,7 @@ def test_a_broken_file_is_ignored(tmp_path):
 def test_the_style_is_kept_with_or_without_a_layout(tmp_path):
     path = tmp_path / "overview-layout.json"
     store = LayoutStore(str(path))
-    assert store.get_flow() == "nodes"
+    assert store.get_flow() == "classic"
     store.set(None, "house")                                     # default cards, own style: the cards stay "default"
     assert json.loads(path.read_text()) == {"flow": "house"}
     again = LayoutStore(str(path))
@@ -87,7 +87,7 @@ def test_a_bad_style_is_refused_and_in_the_file_only_the_style_is_dropped(tmp_pa
             store.set(MINE, bad)
     assert store.get() is None and not path.exists()
     path.write_text(json.dumps({**MINE, "flow": "spaceship"}))
-    assert LayoutStore(str(path)).get() == MINE and LayoutStore(str(path)).get_flow() == "nodes"
+    assert LayoutStore(str(path)).get() == MINE and LayoutStore(str(path)).get_flow() == "classic"
 
 
 def test_the_style_over_http(tmp_path):
@@ -99,13 +99,13 @@ def test_the_style_over_http(tmp_path):
     assert post(c, {"layout": MINE, "flow": "spaceship"}).status_code == 400
     assert post(c, {"flow": "house"}).status_code == 400
     assert post(c, {"layout": MINE, "flow": "house", "x": 1}).status_code == 400
-    assert post(c, {"layout": None, "flow": "nodes"}).json()["flow"] == "nodes"
+    assert post(c, {"layout": None, "flow": "classic"}).json()["flow"] == "classic"
     assert not (tmp_path / "overview-layout.json").exists()
 
 
 def test_anyone_reads_it_and_only_the_login_changes_it(tmp_path):
     c = client(tmp_path)
-    assert c.get("/api/overview-layout").json() == {"layout": None, "flow": "nodes", "web": {"can_change": True, "reason": None}}
+    assert c.get("/api/overview-layout").json() == {"layout": None, "flow": "classic", "web": {"can_change": True, "reason": None}}
     assert c.get("/api/settings/overview-layout").status_code == 401           # Customize asks for the password first
     assert c.post("/api/settings/overview-layout", json={"layout": MINE}, headers=JSON).status_code == 401
     r = post(c, {"layout": MINE})

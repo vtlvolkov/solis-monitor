@@ -1,17 +1,18 @@
-// The live power-flow card (Overview and TV page): one of four drawings, chosen in Customize (lib/flowStyle.ts), and
-// a sentence that says what is going on.
+// The live power-flow card (Overview and TV page): one of five drawings, chosen in Customize (lib/flowStyle.ts), and
+// under all but the original one a sentence that says what is going on.
 import { computeFlows } from '../lib/flow';
 import { caption } from '../lib/flowScene';
 import type { FlowStyle } from '../lib/flowStyle';
 import { kw } from '../lib/format';
 import { t, unit } from '../lib/i18n';
+import { ClassicFlow } from './flow/ClassicFlow';
 import { DialFlow } from './flow/DialFlow';
 import { HouseFlow } from './flow/HouseFlow';
 import { NodesFlow } from './flow/NodesFlow';
 import type { FlowProps } from './flow/parts';
 import { RiverFlow } from './flow/RiverFlow';
 
-const DRAWINGS = { nodes: NodesFlow, house: HouseFlow, river: RiverFlow, dial: DialFlow } satisfies Record<FlowStyle, unknown>;
+const DRAWINGS = { classic: ClassicFlow, nodes: NodesFlow, house: HouseFlow, river: RiverFlow, dial: DialFlow } satisfies Record<FlowStyle, unknown>;
 
 export function PowerFlow({ look, ...p }: FlowProps & { look: FlowStyle }) {
   const Drawing = DRAWINGS[look];
@@ -25,10 +26,12 @@ export function PowerFlow({ look, ...p }: FlowProps & { look: FlowStyle }) {
       <div role="img" aria-label={t('Power flow: grid {grid} {u}, battery {battery} {u}, backup load {backup} {u}', { grid: kw(f.grid_power), battery: kw(f.battery_power_signed), backup: kw(f.backup_load_power), u: unit('kW') })}>
         <Drawing {...p} />
       </div>
-      <figcaption>
-        <strong>{known ? c.title : t('Waiting for readings.')}</strong>
-        <span>{known && facts ? facts[0].toUpperCase() + facts.slice(1) : ' '}</span>
-      </figcaption>
+      {look !== 'classic' && (
+        <figcaption>
+          <strong>{known ? c.title : t('Waiting for readings.')}</strong>
+          <span>{known && facts ? facts[0].toUpperCase() + facts.slice(1) : ' '}</span>
+        </figcaption>
+      )}
     </figure>
   );
 }

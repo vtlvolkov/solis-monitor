@@ -26,6 +26,15 @@ export const Icon = {
       <path d="M-7,16 C-9,4 0,-3 9,-3 C10,8 3,15 -7,16 Z M-7,16 L3,6" />
     </g>
   ),
+  battery: ({ soc, charging }: { soc: number | null | undefined; charging: boolean }) => (
+    <g class="soc-badge">
+      <rect x={-38} y={-16} width={58} height={30} rx={4} fill="none" stroke="currentColor" stroke-width={3} />
+      <rect x={21} y={-6} width={5} height={10} rx={1} fill="currentColor" />
+      <text x={-9} y={7} class="soc-text" data-testid="soc-badge">{soc == null ? '--' : `${Math.round(soc)}%`}</text>
+      {charging && <path d="M36,-14 L29,1 H36 L31,14" fill="none" stroke="currentColor" stroke-width={3}
+                          stroke-linecap="round" stroke-linejoin="round" data-testid="charging-bolt" />}
+    </g>
+  ),
   inverter: () => (
     <g fill="none" stroke="var(--c-inverter)" stroke-width={4} stroke-linecap="round" stroke-linejoin="round">
       <rect x={-30} y={-40} width={60} height={76} rx={6} />

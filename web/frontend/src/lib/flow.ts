@@ -71,3 +71,10 @@ export function computeFlows(f: FlowInput): Record<LineId, Flow> {
     backup: flow('backup', f.backup_load_power, false),    // inverter -> backup/EPS load
   };
 }
+
+/** Animation: dots travel faster with more power. Returns seconds per dash period. */
+export const DASH_PERIOD = 40;
+export function flowDuration(watts: number): number {
+  const speed = Math.min(320, Math.max(14, Math.abs(watts) * 0.06)); // viewBox units per second
+  return DASH_PERIOD / speed;
+}
