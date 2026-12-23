@@ -207,6 +207,18 @@ def test_period_counts_only_the_chosen_days_and_lists_one_day():
     assert period({}, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 15), date(2026, 12, 15))["since"] is None
 
 
+def test_period_tells_an_emergency_day_from_one_without_a_schedule():
+    days = {**kept((16, [(10, 12, "Definite")])), "2026-12-17": {"status": "EmergencyShutdowns", "slots": []}}
+    outages = [(at(17, 7), None)]
+    one = period(days, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 17), date(2026, 12, 17))
+    assert one["emergency_days"] == 1 and one["days_counted"] == 0 and one["unplanned"] == 0
+    assert one["strip"] == {"date": "2026-12-17", "planned": [], "actual": [{"start": 420, "end": 540}]}      # still drawn
+    week = period(days, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 11), date(2026, 12, 17))
+    assert week["emergency_days"] == 1 and week["days_counted"] == 1
+    none = period(days, outages, at(17, 9), "Europe/Kyiv", date(2026, 12, 1), date(2026, 12, 1))
+    assert none["emergency_days"] == 0 and none["days_counted"] == 0
+
+
 def test_the_watcher_checks_the_period_asked_for(tmp_path):
     st = OutageStore(str(tmp_path))
     st.set_config("yasno-kyiv", "3.1", {})
