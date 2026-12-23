@@ -2,6 +2,20 @@
 // match the key. Strings that come from the poller (fault and status names) are included too.
 // A missing key falls back to English, see i18n.test.ts for the checks.
 export const UK: Record<string, string> = {
+  // --- Weekly Telegram report (Settings → General)
+  "Weekly report": "Щотижневий звіт",
+  "Telegram is not set up.": "Telegram не налаштовано.",
+  "The hour must be from 0 to 23.": "Година має бути від 0 до 23.",
+  "Telegram is not set up, so the report cannot be sent. Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID first.": "Telegram не налаштовано, тож звіт не надіслати. Спершу задайте TELEGRAM_BOT_TOKEN і TELEGRAM_CHAT_ID.",
+  "Next report: Monday, {day}, {time}": "Наступний звіт: понеділок, {day}, {time}",
+  "Saved.": "Збережено.",
+  "A Telegram message every Monday about the week before: outages, how the outage schedule held, solar, consumption, grid energy, cost and night charging, compared with the week before that. The message is in English.": "Повідомлення в Telegram щопонеділка про минулий тиждень: відключення, чи справдився графік, сонце, споживання, енергія з мережі, вартість і нічне заряджання порівняно з попереднім тижнем. Повідомлення англійською.",
+  "Send it every Monday": "Надсилати щопонеділка",
+  "At": "О котрій",
+  "Preview last week": "Переглянути за минулий тиждень",
+  "Sent to Telegram.": "Надіслано в Telegram.",
+  "Sending…": "Надсилаю…",
+  "Send now": "Надіслати зараз",
   // --- Schedule vs reality on the Events page
   "held": "справдилось",
   "late": "із запізненням",

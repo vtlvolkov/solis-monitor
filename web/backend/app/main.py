@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import Settings
 from .context import Context, InfluxUnavailable
 from .control import ControlClient
-from .routes import backups, data, export, forecast, grid, health, layout, mqtt, night, outages, updates
+from .routes import backups, data, export, forecast, grid, health, layout, mqtt, night, outages, report, updates
 from .routes import settings as settings_routes
 
 log = logging.getLogger("solis-web")
@@ -39,12 +39,14 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
 
     data_router, api = data.build(ctx)
     updates_router, periodic_check = updates.build(ctx, releases)
+    report_router, weekly = report.build(ctx)
     mcp_state: dict = {}
 
     @asynccontextmanager
     async def lifespan(_app):
         # Look for a new release now and then (release installs only), so the badge needs no click.
         checker = asyncio.create_task(periodic_check()) if s.solis_version and s.update_check_hours > 0 and not s.updates_managed_by else None
+        reporter = asyncio.create_task(weekly.run())           # the weekly Telegram report, when it is on and due
         try:
             manager = mcp_state.get("manager")
             if manager is None:
@@ -53,6 +55,7 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
                 async with manager.run():             # the MCP transport needs its task group
                     yield
         finally:
+            reporter.cancel()
             if checker:
                 checker.cancel()
 
@@ -104,6 +107,7 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
     app.include_router(mqtt.build(ctx))
     app.include_router(health.build(ctx))
     app.include_router(night.build(ctx))
+    app.include_router(report_router)
 
     # ------------------------------------------------------------------ MCP (read-only, for agents)
     if s.mcp_token:

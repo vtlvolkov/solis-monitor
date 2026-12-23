@@ -418,6 +418,29 @@ def test_retention_over_the_internal_api(tmp_path):
         srv.shutdown()
 
 
+def test_the_weekly_report_is_delivered_before_the_answer():
+    import notify
+    ctl, *_ = make()
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), api.make_handler(ctl))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url, posted = f"http://127.0.0.1:{srv.server_port}/report", []
+    try:
+        assert call(url, "POST", {"text": "x"}) == (409, {"detail": "Telegram is not set up."})
+        ctl.telegram = notify.Telegram("t", "1", post=posted.append, site="Home")
+        text = "📊 Week 14–20 Dec\n" + "☀" * 1500                     # longer than the other routes' bodies
+        assert call(url, "POST", {"text": text}) == (200, {"sent": True}) and posted == [f"[Home] {text}"]
+        for bad in ({"text": ""}, {"text": 5}, {"text": "x" * 3501}, {"text": "x", "chat_id": "2"}, {}):
+            assert call(url, "POST", bad)[0] == 400
+        assert call(url, "POST", {"text": "x"}, token="wrong")[0] == 401
+        def down(_text):
+            raise OSError("timed out")
+        ctl.telegram.post = down
+        assert call(url, "POST", {"text": "x"}) == (502, {"detail": "Telegram did not take the message: timed out"})
+        assert len(posted) == 1 and ctl.telegram.status()["error"] == "timed out"
+    finally:
+        srv.shutdown()
+
+
 def test_outage_schedule_over_the_internal_api(tmp_path):
     import outages
     ctl, *_ = make()

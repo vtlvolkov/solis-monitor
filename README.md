@@ -17,7 +17,7 @@
 - **Charts** for any period from one hour to 30 days, or any single day: power, battery charge, voltage, frequency, daily energy. **Export to CSV** (Excel-ready) from the Charts, Events and Cost pages.
 - **Outage and alarm history**: when the grid dropped, for how long, and how far the battery fell. **Grid quality**: how often the voltage and frequency left the standard's band, when in the day, and day by day.
 - **Electricity cost** with day and night rates, per day and per month. Changing a price never rewrites past days. With a two-zone tariff: what charging the battery at the night rate saved, and how far to charge tonight.
-- **Telegram alerts** for outages, low battery during an outage, alarms, a lost inverter connection and an inverter clock that drifted, plus planned-outage and weak-solar-day warnings.
+- **Telegram alerts** for outages, low battery during an outage, alarms, a lost inverter connection and an inverter clock that drifted, plus planned-outage and weak-solar-day warnings, and a weekly report compared with the week before.
 - **MQTT and Home Assistant**: the inverter shows up in Home Assistant as a device with its sensors and the Energy dashboard counters, for automations such as turning the water heater on with solar surplus or shedding loads in an outage. Publishing only.
 - **Works on phones and TVs**: a responsive layout, a wall-display mode and an Android TV app. English and Ukrainian.
 - **Backups** from the dashboard or the command line: daily, with an optional copy in Nextcloud or WebDAV, and a restore in one step.

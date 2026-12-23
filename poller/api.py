@@ -50,9 +50,9 @@ def make_handler(ctl: Controller):
                 log.warning("control request failed: %s", exc)
                 self._send(502, {"detail": f"Inverter not reachable: {exc}"})
 
-        def _body(self) -> dict:
+        def _body(self, limit: int = 1024) -> dict:
             length = int(self.headers.get("Content-Length") or 0)
-            if length <= 0 or length > 1024:
+            if length <= 0 or length > limit:
                 raise ControlError(400, "invalid body")
             try:
                 body = json.loads(self.rfile.read(length))
@@ -126,6 +126,12 @@ def make_handler(ctl: Controller):
                     raise ControlError(400, "body must be {enabled, host, port, username, password, tls, prefix, interval_s, discovery}")
                 return ctl.set_mqtt(body)
 
+            def report():
+                body = self._body(limit=16384)
+                if set(body) != {"text"}:
+                    raise ControlError(400, "body must be {text}")
+                return ctl.send_report(body["text"])
+
             def mqtt_test():
                 return ctl.test_mqtt(self._body())
 
@@ -136,7 +142,7 @@ def make_handler(ctl: Controller):
                 return ctl.debug_read(body["function"], body["address"], body["count"])
 
             self._run({"/settings": apply, "/battery-capacity": capacity, "/retention": retention, "/outages/config": outage_config, "/forecast/config": forecast_config, "/inverter": inverter,
-                       "/inverter/scan": scan_for_logger, "/debug/read": debug_read,
+                       "/inverter/scan": scan_for_logger, "/debug/read": debug_read, "/report": report,
                        "/mqtt": mqtt_change, "/mqtt/test": mqtt_test}.get(self.path))
 
         def log_message(self, fmt, *args):            # keep the poller log quiet

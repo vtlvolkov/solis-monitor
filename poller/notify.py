@@ -63,23 +63,35 @@ class Telegram:
     def send(self, text: str) -> None:
         if not self.enabled:
             return
-        if self.site:
-            text = f"[{self.site}] {text}"
+        text = self._titled(text)
         try:
             self.q.put_nowait(text)
         except queue.Full:
             log.warning("telegram queue full, dropping: %s", text)
+
+    def _titled(self, text: str) -> str:
+        return f"[{self.site}] {text}" if self.site else text
+
+    def deliver(self, text: str) -> None:
+        """Send one message now, in the caller's thread, past the queue; raises when Telegram does not take it."""
+        self._attempt(self._titled(text))
+
+    def _attempt(self, text: str) -> None:
+        try:
+            self.post(text)
+        except Exception as exc:
+            self.last_error = (str(exc).splitlines() or [type(exc).__name__])[0][:200]
+            raise
+        self.last_error, self.last_sent = None, time.time()
 
     def _run(self):
         while True:
             text = self.q.get()
             for attempt in range(self.retries):
                 try:
-                    self.post(text)
-                    self.last_error, self.last_sent = None, time.time()
+                    self._attempt(text)
                     break
                 except Exception as exc:
-                    self.last_error = (str(exc).splitlines() or [type(exc).__name__])[0][:200]
                     log.warning("telegram send failed (%d/%d): %s", attempt + 1, self.retries, exc)
                     time.sleep(self.backoff_s * (attempt + 1))
 
