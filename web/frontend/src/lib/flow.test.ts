@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeFlows, DEAD_BAND_W, flowDuration, isActive, LINES, type FlowInput, type LineId } from './flow';
+import { computeFlows, DEAD_BAND_W, isActive, LINES, type FlowInput, type LineId } from './flow';
 import { ago, kw, power, socSegments } from './format';
 
 const INPUT_OF: Record<LineId, keyof FlowInput> = {
@@ -118,15 +118,6 @@ describe('typical scenes', () => {
     expect([f.pv.from, f.pv.to]).toEqual(['pv', 'inverter']);
     expect([f.grid.from, f.grid.to]).toEqual(['inverter', 'grid']);
     expect([f.battery.from, f.battery.to]).toEqual(['inverter', 'battery']);
-  });
-});
-
-describe('animation speed', () => {
-  it('is faster (shorter period) for more power and bounded', () => {
-    expect(flowDuration(2000)).toBeLessThan(flowDuration(200));
-    expect(flowDuration(-2000)).toBe(flowDuration(2000));
-    expect(flowDuration(1e9)).toBeGreaterThan(0);
-    expect(Number.isFinite(flowDuration(0))).toBe(true);
   });
 });
 

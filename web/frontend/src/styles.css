@@ -85,22 +85,39 @@ button { font: inherit; color: inherit; }
 .diagram-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
 .diagram-error { opacity: 0.35; filter: grayscale(1); }
 
-.power-flow { width: 100%; height: auto; display: block; overflow: visible; }
-.node-bg { fill: #1b1c1f; stroke-width: 5; transition: stroke 0.6s ease; }
-.node-value { fill: var(--c-text); font-size: 36px; font-weight: 600; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.node-unit { fill: var(--c-text); font-size: 32px; font-weight: 500; text-anchor: middle; opacity: 0.9; }
-.chip rect { fill: #2a2b2f; }
-.chip text { fill: #c9cbd1; font-size: 24px; text-anchor: middle; }
-.soc-text { fill: currentColor; font-size: 20px; font-weight: 700; text-anchor: middle; }
-
-.line-base { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.6s ease; }
-.is-idle .line-base { opacity: 0.9; }
-.line-dots {
-  fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 6; stroke-linecap: round;
-  animation-name: flow; animation-timing-function: linear; animation-iteration-count: infinite;
-}
-@keyframes flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -40; } }
-.line-arrow { transition: fill 0.6s ease; }
+/* The power-flow card: four drawings (components/flow/), colours from tokens.ts. */
+.power-flow { margin: 0; }
+.power-flow svg { width: 100%; height: auto; display: block; overflow: visible; }
+.power-flow svg text { font-variant-numeric: tabular-nums; }
+.power-flow figcaption { display: grid; gap: 2px; padding: 8px 12px 4px; text-align: center; line-height: 1.35; }
+.power-flow figcaption strong { font-weight: 600; font-size: 1rem; text-wrap: balance; }
+.power-flow figcaption span { color: var(--c-muted); font-size: 0.86rem; font-variant-numeric: tabular-nums; min-height: 1.35em; }
+.flow-house { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--c-border); background: var(--c-surface); }
+.flow-house figcaption { padding: 12px 14px 14px; }
+.fl-wire path, .fl-idle, .fl-cut, .fl-run, .fl-share { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fl-idle { stroke: var(--c-inactive); stroke-width: 3; opacity: 0.75; }
+.fl-cut { stroke: var(--c-danger); stroke-width: 4; }
+.fl-ring { fill: #1b1c1f; stroke-width: 9; transition: stroke 0.6s ease; }
+.fl-share { stroke-width: 9; transition: stroke-dasharray 0.8s cubic-bezier(0.22, 0.8, 0.3, 1); }
+.fl-over { paint-order: stroke; stroke-width: 5px; stroke-linejoin: round; }
+.fl-floor { stroke: #fff; stroke-opacity: 0.55; stroke-width: 2; stroke-dasharray: 5 5; }
+.fl-dry { fill: none; stroke: var(--c-border); stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; }
+/* one period is 62 units (RUN_PERIOD in lib/flowScene.ts); a head runs 20 ahead, at the end of its tail */
+.fl-run { stroke: #fff; animation: fl-run 1s linear infinite; }
+.fl-head { animation-name: fl-head; }
+.fl-ray { stroke: var(--c-pv); stroke-width: 3; stroke-dasharray: 14 48; opacity: 0.75; animation-duration: 1.2s; }
+@keyframes fl-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -62; } }
+@keyframes fl-head { from { stroke-dashoffset: -20; } to { stroke-dashoffset: -82; } }
+.fl-drift { animation: fl-drift 5s linear infinite; }
+.fl-back { animation-duration: 3.4s; animation-direction: reverse; }
+@keyframes fl-drift { to { transform: translateX(80px); } }
+.fl-pulse, .fl-glow, .fl-spin { transform-box: fill-box; transform-origin: center; }
+.fl-pulse { animation: fl-swell 3s ease-in-out infinite; }
+.fl-glow { animation: fl-swell 2.6s ease-in-out infinite; }
+@keyframes fl-swell { 50% { transform: scale(1.08); } }
+.fl-spin { animation: spin 2.4s linear infinite; }
+.fl-blink { animation: fl-blink 1.4s ease-in-out infinite; }
+@keyframes fl-blink { 50% { opacity: 0.25; } }
 
 .battery-state { text-align: right; }
 .battery-full { white-space: nowrap; }
@@ -623,9 +640,11 @@ i.cost-night { background: var(--c-grid-alt); }
 
 @media (prefers-reduced-motion: reduce) {
   .gbar-fill { transition: none; }
-  .line-dots { animation: none; display: none; }
+  .fl-run { display: none; }
+  .fl-ray { display: inline; animation: none; }
+  .fl-drift, .fl-pulse, .fl-glow, .fl-spin, .fl-blink { animation: none; }
   .skeleton, .spinner { animation: none; }
-  .node-bg, .line-base, .line-arrow, .soc-bars span, .ebar-fill { transition: none; }
+  .fl-ring, .fl-share, .soc-bars span, .ebar-fill { transition: none; }
 }
 
 /* ---------------------------------------------------------------- TV page (?view=tv) */
@@ -644,7 +663,8 @@ html.tv-mode, html.tv-mode body { overflow: hidden; height: 100%; font-size: 20p
 .tv-stage .banner { margin: 0; font-size: 1.1rem; }
 .tv-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
 .tv-flow { width: 100%; margin: 0 auto; }
-.tv-flow .power-flow { width: 100%; }
+.tv-flow .power-flow figcaption { padding: 4px 12px 0; }
+.tv-flow .flow-house figcaption { padding: 8px 14px 10px; }
 /* the four gauges as a 2x2 block of bars, larger than on the phone */
 .tv-grid .gbars { grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: 12px; padding: 14px 18px; order: 0; }
 .tv-grid .gbar-top { font-size: 1rem; }
@@ -773,7 +793,9 @@ i.ok { background: var(--c-ok); }
 .ov-card.editing::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); outline: 1px solid #4a4d53; pointer-events: none; }
 .ov-card.editing .ov-body { pointer-events: none; user-select: none; }
 .ov-card.editing .card-head > :not(h2) { visibility: hidden; }      /* the History/Edit links: the controls sit there */
-.ov-card.editing[data-card=flow] .ov-body { padding-top: 46px; }   /* no title row to put the controls in */
+.ov-style { padding: 54px 12px 12px; display: grid; justify-items: center; gap: 8px; }   /* below the controls: the card has no title row */
+.ov-style .seg { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+.ov-style p { margin: 0; color: var(--c-muted); font-size: 0.82rem; text-align: center; }
 .ov-card.editing[data-card=gauges] .gbars { padding-top: 56px; }
 .ov-card.dragging { z-index: 40; pointer-events: none; opacity: 0.92; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6); border-radius: var(--radius); }
 .ov-controls { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 6px; }

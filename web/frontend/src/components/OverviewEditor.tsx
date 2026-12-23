@@ -1,8 +1,9 @@
 // Customize on the Overview: the two columns of cards, moved by dragging a card's handle (mouse or touch) or with
-// the arrow keys, removed with ×, added from a list. The layout is kept on the server (routes/layout.py).
+// the arrow keys, removed with ×, added from a list, and the look of the power-flow card. The layout is kept on the server (routes/layout.py).
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, getJson, postJson } from '../lib/api';
+import { DEFAULT_FLOW, FLOW_STYLES, normalizeFlow, type FlowStyle } from '../lib/flowStyle';
 import { t } from '../lib/i18n';
 import {
   CARDS, cardInfo, defaultLayout, dropIndex, moveCard, nearestColumn, normalize, onPage, removeCard,
@@ -10,36 +11,42 @@ import {
 } from '../lib/layout';
 import { usePoll } from '../lib/poll';
 
-export interface LayoutPayload { layout: Layout | null; web: { can_change: boolean; reason: string | null } }
+export interface LayoutPayload { layout: Layout | null; flow?: string; web: { can_change: boolean; reason: string | null } }
 
-const HINT = 'solis-overview-layout';     // the last layout seen, so the first paint has the right cards (the server decides)
+const HINT = 'solis-overview-layout', FLOW_HINT = 'solis-overview-flow';     // the last layout seen, so the first paint has the right cards (the server decides)
 function readHint(): Layout | null | undefined {
   try { const raw = localStorage.getItem(HINT); return raw == null ? undefined : normalize(JSON.parse(raw)); } catch { return undefined; }
 }
-function writeHint(l: Layout | null) {
-  try { localStorage.setItem(HINT, JSON.stringify(l)); } catch { /* not kept: fine */ }
+function readFlowHint(): FlowStyle {
+  try { return normalizeFlow(localStorage.getItem(FLOW_HINT)); } catch { return DEFAULT_FLOW; }
+}
+function writeHint(p: LayoutPayload) {
+  try {
+    localStorage.setItem(HINT, JSON.stringify(p.layout ? normalize(p.layout) : null));
+    localStorage.setItem(FLOW_HINT, normalizeFlow(p.flow));
+  } catch { /* not kept: fine */ }
 }
 
-/** The saved layout (null = the default), re-read every 5 minutes so a change made on another screen arrives. */
+/** The saved layout (null = the default) and power-flow style, re-read every 5 minutes so a change made on another screen arrives. */
 export function useSavedLayout() {
   const p = usePoll<LayoutPayload>('/api/overview-layout', 300_000);
-  const [hint] = useState(readHint);
-  useEffect(() => { if (p.data) writeHint(p.data.layout ? normalize(p.data.layout) : null); }, [p.data]);
+  const [hint] = useState(readHint), [flowHint] = useState(readFlowHint);
+  useEffect(() => { if (p.data) writeHint(p.data); }, [p.data]);
   const layout = p.data ? (p.data.layout ? normalize(p.data.layout) : null) : hint ?? null;
-  return { layout, known: !!p.data || hint !== undefined, reload: p.reload };
+  return { layout, flow: p.data ? normalizeFlow(p.data.flow) : flowHint, known: !!p.data || hint !== undefined, reload: p.reload };
 }
 
-type Editing = { layout: Layout; before: Layout; web: LayoutPayload['web'] };
+type Editing = { layout: Layout; before: Layout; flow: FlowStyle; flowBefore: FlowStyle; web: LayoutPayload['web'] };
 
 /** Edit mode: entering asks for the Settings login (the browser prompts) so it comes before the changes. */
-export function useLayoutEditor(current: Layout, outages: boolean, reload: () => Promise<boolean>, forecast = false) {
+export function useLayoutEditor(current: Layout, flow: FlowStyle, outages: boolean, reload: () => Promise<boolean>, forecast = false) {
   const [edit, setEdit] = useState<Editing | null>(null);
   const [state, setState] = useState<{ busy: boolean; error: string | null; signIn: boolean }>({ busy: false, error: null, signIn: false });
   const start = async () => {
     setState({ busy: true, error: null, signIn: false });
     try {
       const p = await getJson<LayoutPayload>('/api/settings/overview-layout');
-      setEdit({ layout: current, before: current, web: p.web });
+      setEdit({ layout: current, before: current, flow, flowBefore: flow, web: p.web });
       setState({ busy: false, error: null, signIn: false });
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
@@ -50,8 +57,8 @@ export function useLayoutEditor(current: Layout, outages: boolean, reload: () =>
     if (!edit) return;
     setState({ busy: true, error: null, signIn: false });
     try {
-      const p = await postJson<LayoutPayload>('/api/settings/overview-layout', { layout: toSave(edit.layout, outages, forecast) });
-      writeHint(p.layout ? normalize(p.layout) : null);
+      const p = await postJson<LayoutPayload>('/api/settings/overview-layout', { layout: toSave(edit.layout, outages, forecast), flow: edit.flow });
+      writeHint(p);
       await reload();
       setEdit(null);
       setState({ busy: false, error: null, signIn: false });
@@ -62,6 +69,7 @@ export function useLayoutEditor(current: Layout, outages: boolean, reload: () =>
   return {
     edit, state, start, save,
     set: (layout: Layout) => setEdit((e) => (e ? { ...e, layout } : e)),
+    setFlow: (style: FlowStyle) => setEdit((e) => (e ? { ...e, flow: style } : e)),
     cancel: () => { setEdit(null); setState({ busy: false, error: null, signIn: false }); },
     dismiss: () => setState({ busy: false, error: null, signIn: false }),
   };
@@ -71,8 +79,8 @@ export function EditBar({ edit, state, outages, forecast = false, onAdd, onReset
   edit: Editing; state: { busy: boolean; error: string | null }; outages: boolean; forecast?: boolean;
   onAdd: () => void; onReset: () => void; onCancel: () => void; onSave: () => void;
 }) {
-  const changed = !sameLayout(edit.layout, edit.before);
-  const isDefault = sameLayout(edit.layout, defaultLayout(outages, forecast));
+  const changed = !sameLayout(edit.layout, edit.before) || edit.flow !== edit.flowBefore;
+  const isDefault = sameLayout(edit.layout, defaultLayout(outages, forecast)) && edit.flow === DEFAULT_FLOW;
   return (
     <div class="ov-editbar" role="region" aria-label={t('Customize the Overview')} data-testid="ov-editbar">
       <div class="ov-editbar-text">
@@ -89,6 +97,20 @@ export function EditBar({ edit, state, outages, forecast = false, onAdd, onReset
           {state.busy ? t('Saving…') : t('Save')}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** On the power-flow card while editing: how it is drawn. The card under it changes at once. */
+export function FlowPicker({ value, onChange }: { value: FlowStyle; onChange: (s: FlowStyle) => void }) {
+  return (
+    <div class="ov-style" data-testid="ov-flow-style">
+      <div class="seg" role="group" aria-label={t('Power flow style')}>
+        {FLOW_STYLES.map((s) => (
+          <button type="button" key={s.id} class={s.id === value ? 'on' : ''} aria-pressed={s.id === value} onClick={() => onChange(s.id)} data-testid={`ov-flow-${s.id}`}>{t(s.title)}</button>
+        ))}
+      </div>
+      <p>{t(FLOW_STYLES.find((s) => s.id === value)!.desc)}</p>
     </div>
   );
 }
@@ -131,8 +153,9 @@ export function AddCardsDialog({ layout, onAdd, onClose }: { layout: Layout; onA
 type Drag = { id: string; dx: number; dy: number; line: { left: number; top: number; width: number } | null };
 
 /** Both columns. While editing, each card has a handle and ×; dropping shows a line where the card will go. */
-export function LayoutColumns({ layout, editing, onChange, render }: {
+export function LayoutColumns({ layout, editing, onChange, render, options }: {
   layout: Layout; editing: boolean; onChange: (l: Layout) => void; render: (id: string) => ComponentChildren;
+  options?: (id: string) => ComponentChildren;          // a card's own choices, shown above it while editing
 }) {
   const cols = { left: useRef<HTMLDivElement>(null), right: useRef<HTMLDivElement>(null) };
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -217,6 +240,7 @@ export function LayoutColumns({ layout, editing, onChange, render }: {
                         onClick={() => onChange(removeCard(layout, id))} data-testid={`ov-remove-${id}`}>✕</button>
               </div>
             )}
+            {editing && options?.(id)}
             <div class="ov-body">{render(id)}</div>
           </div>
         );
