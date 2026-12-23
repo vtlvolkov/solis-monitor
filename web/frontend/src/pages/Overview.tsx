@@ -63,7 +63,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const render = (id: string) => {
     switch (id) {
       case 'flow': {
-        const diagram = <PowerFlow look={editor.edit?.flow ?? saved.flow} fields={fields ?? {}} now={now} outage={outage} fullIn={fullIn} hoursLeft={h}
+        const diagram = <PowerFlow look={editor.edit?.flow ?? saved.flow} fields={fields ?? {}} now={now} outage={outage}
                                    floor={floor} planned={planned.data} cost={cost} solar={solar.data} />;
         return <div class="diagram-wrap">{fields ? diagram : live.error ? <div class="diagram-error">{diagram}</div> : <Skeleton h={420} />}</div>;
       }

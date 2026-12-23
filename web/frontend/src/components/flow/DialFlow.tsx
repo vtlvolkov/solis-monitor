@@ -11,7 +11,7 @@ import { colors, scene } from '../../lib/tokens';
 import { Icon } from '../icons';
 import { clampSoc, Kw, Label, socText, Water, type FlowProps } from './parts';
 
-const CX = 400, CY = 326, RIM = 290, BASE = 197, CORE = 124;
+const CX = 400, CY = 367, RIM = 318, BASE = 217, CORE = 138;
 const angle = (h: number) => (h / 24) * 2 * Math.PI + Math.PI / 2;            // midnight at the bottom, clockwise
 const at = (h: number, r: number): [number, number] => [CX + r * Math.cos(angle(h)), CY + r * Math.sin(angle(h))];
 const xy = (h: number, r: number) => at(h, r).map((v) => v.toFixed(1)).join();
@@ -38,37 +38,37 @@ export function DialFlow({ fields: f, now, outage, planned, cost, solar }: FlowP
   const sun = usePoll<{ hours: [number, number][] }>(solar?.configured ? '/api/forecast/hours' : null, 900_000).data;
   const slot = Math.floor(hourOf(date) * 2);
   const bars = useMemo(() => dialBars(hist, sun?.hours ?? [], solar?.load_by_hour, new Date(now)), [hist, sun, solar, slot, today]);
-  const scale = dialScale(bars, 73, 58);
+  const scale = dialScale(bars, 80, 64);
   const night = nightArc(cost?.tariff.night_start, cost?.tariff.night_end), outages = outageArcs(planned?.days, today);
   const w = computeFlows(f), h = hourOf(date), [hx, hy] = at(h, RIM);
   const level = CY + CORE - (2 * CORE * clampSoc(f.battery_soc)) / 100;
   const bar = (i: number, r: number, watts: number | null, color: string, width: number, ahead: boolean) => (watts != null && Math.abs(watts * scale) >= 1
     ? <path d={`M${xy((i + 0.5) * (24 / SLOTS), r)}L${xy((i + 0.5) * (24 / SLOTS), r + watts * scale * (r > BASE ? 1 : -1))}`} stroke={color} stroke-width={width} opacity={ahead ? 0.28 : 1} /> : null);
   return (
-    <svg viewBox="0 -2 800 656">
+    <svg viewBox="0 0 800 734">
       <defs><clipPath id="fl-core"><circle cx={CX} cy={CY} r={CORE - 6} /></clipPath></defs>
       <circle cx={CX} cy={CY} r={RIM} fill="none" stroke={colors.surface2} stroke-width={16} />
       {night && <RimArc a={night} color={colors.gridAlt} kind="night" />}
       {outages.map((a) => <RimArc key={a.from} a={a} color={colors.danger} kind="outage" />)}
       <circle cx={CX} cy={CY} r={BASE} fill="none" stroke={colors.border} stroke-width={2} />
-      {bars.map((b, i) => <g key={i}>{bar(i, BASE + 4, b.pv, colors.pv, 15, b.ahead)}{bar(i, BASE - 4, b.load, colors.load, 11, b.ahead)}</g>)}
-      {[0, 6, 12, 18].map((n) => { const [x, y] = at(n, 318); return <Label key={n} x={x} y={y + 7} size={20} weight={600}>{String(n).padStart(2, '0')}</Label>; })}
-      <path d={`M${xy(h, 152)}L${hx.toFixed(1)},${hy.toFixed(1)}`} stroke={colors.text} stroke-width={4} stroke-linecap="round" />
+      {bars.map((b, i) => <g key={i}>{bar(i, BASE + 4, b.pv, colors.pv, 17, b.ahead)}{bar(i, BASE - 4, b.load, colors.load, 12, b.ahead)}</g>)}
+      {[0, 6, 12, 18].map((n) => { const [x, y] = at(n, 347); return <Label key={n} x={x} y={y + 7} size={20} weight={600}>{String(n).padStart(2, '0')}</Label>; })}
+      <path d={`M${xy(h, 168)}L${hx.toFixed(1)},${hy.toFixed(1)}`} stroke={colors.text} stroke-width={4} stroke-linecap="round" />
       <circle class="fl-pulse" cx={hx} cy={hy} r={11} fill={colors.text} />
 
       <circle cx={CX} cy={CY} r={CORE} fill={scene.core} stroke={colors.battery} stroke-width={4} />
       <g clip-path="url(#fl-core)">{f.battery_soc != null && <Water x0={CX - CORE} x1={CX + CORE} y={level} bottom={CY + CORE} moving={w.battery.active} />}</g>
       <g stroke={scene.waterText} class="fl-over">
-        <Label x={CX} y={CY - 40} fill={colors.text} weight={600}>{date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</Label>
-        <text x={CX} y={CY + 18} font-size={58} font-weight={700} text-anchor="middle" fill={colors.text} data-testid="soc-badge">{socText(f.battery_soc)}</text>
-        <Kw id="battery" x={CX} y={CY + 54} watts={f.battery_power_signed} size={27} unitFill={colors.text} sign={w.battery.active ? (w.battery.reversed ? '−' : '+') : ''} />
-        <Label x={CX} y={CY + 80} size={19} fill={colors.text}>{w.battery.active ? (w.battery.reversed ? t('Discharging') : t('Charging')) : t('Battery')}</Label>
+        <Label x={CX} y={CY - 46} size={24} fill={colors.text} weight={600}>{date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</Label>
+        <text x={CX} y={CY + 21} font-size={66} font-weight={700} text-anchor="middle" fill={colors.text} data-testid="soc-badge">{socText(f.battery_soc)}</text>
+        <Kw id="battery" x={CX} y={CY + 61} watts={f.battery_power_signed} size={31} unitFill={colors.text} sign={w.battery.active ? (w.battery.reversed ? '−' : '+') : ''} />
+        <Label x={CX} y={CY + 91} size={21} fill={colors.text}>{w.battery.active ? (w.battery.reversed ? t('Discharging') : t('Charging')) : t('Battery')}</Label>
       </g>
 
-      <Corner id="pv" y={42} icon={<Icon.pv />} label={t('PV')} watts={f.pv_power} color={colors.pv} />
-      <Corner id="grid" right y={42} icon={<Icon.grid />} label={outage ? t('No grid') : w.grid.reversed ? t('Grid, export') : t('Grid')} watts={f.grid_power} color={colors.grid} down={outage} />
-      <Corner id="backup" y={546} icon={<Icon.backup />} label={t('Backup Load')} watts={f.backup_load_power} color={colors.load} />
-      <Corner id="gridLoad" right y={546} icon={<Icon.house />} label={t('Grid Load')} watts={f.house_load_power} color={colors.load} />
+      <Corner id="pv" y={38} icon={<Icon.pv />} label={t('PV')} watts={f.pv_power} color={colors.pv} />
+      <Corner id="grid" right y={38} icon={<Icon.grid />} label={outage ? t('No grid') : w.grid.reversed ? t('Grid, export') : t('Grid')} watts={f.grid_power} color={colors.grid} down={outage} />
+      <Corner id="backup" y={627} icon={<Icon.backup />} label={t('Backup Load')} watts={f.backup_load_power} color={colors.load} />
+      <Corner id="gridLoad" right y={627} icon={<Icon.house />} label={t('Grid Load')} watts={f.house_load_power} color={colors.load} />
     </svg>
   );
 }

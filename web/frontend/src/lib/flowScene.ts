@@ -1,11 +1,8 @@
 // What the power-flow drawings (components/flow/) need beyond the directions in flow.ts: line widths and speeds, the
-// sun's place in the sky, the river's streams, the day dial's bars and the sentence under the drawing. Pure, unit-tested.
+// sun's place in the sky, the river's streams and the day dial's bars. Pure, unit-tested.
 import type { HistoryPayload } from './api';
-import type { RateNow } from './cost';
 import { computeFlows, isActive, type FlowInput } from './flow';
-import { locale, t, unit } from './i18n';
-import { outageSlots, type NextOutage, type ScheduleDay } from './outages';
-import { formatHours } from './runtime';
+import { outageSlots, type ScheduleDay } from './outages';
 
 // ---------------------------------------------------------------- lines
 export const RUN_PERIOD = 62;           // viewBox units between two light marks on a line
@@ -123,51 +120,4 @@ export function outageArcs(days: ScheduleDay[] | undefined, today: string): Arc[
   const day = days?.find((d) => d.date.slice(0, 10) === today);
   if (!day || day.status !== 'ScheduleApplies') return [];
   return outageSlots(day).map((s) => ({ from: s.start / 60, to: s.end / 60, possible: s.type === 'Possible' }));
-}
-
-// ---------------------------------------------------------------- the sentence
-export interface CaptionInput {
-  fields: FlowInput;
-  outage: boolean;
-  now: number;                          // epoch ms
-  fullIn: number | null;                // hours until the battery is full
-  hoursLeft: number | null;             // hours the battery lasts at the current load
-  next: NextOutage | null | undefined;
-  rate: RateNow | null | undefined;
-  currency: string | undefined;
-}
-
-const clock = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
-
-/** What is going on, in one sentence, and up to two facts that go with it. */
-export function caption(c: CaptionInput): { title: string; facts: string[] } {
-  const f = computeFlows(c.fields);
-  const pv = f.pv.active, imp = f.grid.active && !f.grid.reversed, exp = f.grid.active && f.grid.reversed;
-  const chg = f.battery.active && !f.battery.reversed, dis = f.battery.active && f.battery.reversed;
-  const facts: string[] = [];
-  const left = () => { if (c.hoursLeft != null) facts.push(t('≈ {h} left at the current load', { h: formatHours(c.hoursLeft) })); };
-  const ahead = c.next && !c.next.ongoing ? (Date.parse(c.next.start) - c.now) / 3_600_000 : null;
-
-  if (c.outage) {
-    if (!pv || dis) left();
-    if (c.next?.ongoing) facts.push(t('power is due back at {time}', { time: clock(c.next.end) }));
-    return { facts, title: pv && dis ? t('No grid. The sun and the battery carry the house.') : pv ? t('No grid. The sun carries the house.')
-      : t('No grid. The battery carries the backup load.') };
-  }
-
-  const night = c.rate?.zone === 'night';
-  let title: string;
-  if (pv && imp) title = chg ? t('The sun and the grid power the house and charge the battery.') : dis ? t('The sun, the battery and the grid power the house.') : t('The sun and the grid power the house.');
-  else if (pv && dis) title = t('The sun and the battery power the house.');
-  else if (pv && exp) title = chg ? t('The sun covers the house, charges the battery and feeds the grid.') : t('The sun covers the house and feeds the grid.');
-  else if (pv) title = chg ? t('The sun covers the whole house and charges the battery.') : t('The sun covers the whole house.');
-  else if (imp) title = chg ? (night ? t('Charging the battery from the grid at the night rate.') : t('Charging the battery from the grid.')) : dis ? t('The battery and the grid power the house.') : t('The house runs from the grid.');
-  else if (dis) title = exp ? t('The battery feeds the house and the grid.') : t('The house runs from the battery.');
-  else title = t('Almost no power is flowing.');
-
-  if (chg && c.fullIn != null) facts.push(t('full in ≈ {h}', { h: formatHours(c.fullIn) }));
-  else if (dis && !imp) left();
-  if (imp && night && c.rate?.price != null) facts.push(t('{price} until {time}', { price: `${c.rate.price} ${c.currency ?? ''}/${unit('kWh')}`, time: c.rate.until }));
-  if (ahead != null && ahead > 0 && ahead <= 12) facts.push(t('outage planned at {time}', { time: clock(c.next!.start) }));
-  return { title, facts: facts.slice(0, 2) };
 }

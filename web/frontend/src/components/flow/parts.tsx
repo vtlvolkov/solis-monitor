@@ -17,8 +17,6 @@ export interface FlowProps {
   now: number;                                  // epoch ms
   outage: boolean;
   floor?: number | null;                        // SOC where the battery stops feeding the backup output
-  fullIn?: number | null;
-  hoursLeft?: number | null;
   planned?: OutagePayload | null;
   cost?: CostPayload | null;
   solar?: ForecastPayload | null;
