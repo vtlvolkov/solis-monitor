@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.19.1"
+version: "0.19.2"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,9 +36,9 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  larger power-flow drawings
+  power-flow drawings without the text
 
-  - Diagram, House, River and Day dial are drawn larger and take the same space as Classic on a desktop and the TV page, so the cards below no longer move when you switch
-  - Classic, the default, is unchanged
+  - The sentence under Diagram, House, River and Day dial is gone, on the Overview and the TV page
+  - The drawings are larger instead: all five now have exactly the same size
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
