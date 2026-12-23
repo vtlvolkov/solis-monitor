@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.19.0"
+version: "0.19.1"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,9 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  five ways to draw the power flow
+  larger power-flow drawings
 
-  - Overview → Customize: choose how the power-flow card is drawn. Classic (the original, still the default), Diagram (line width by power, gauge rings), House (your home in cross-section), River (streams by share of power) or Day dial (today around the clock)
-  - Under the new drawings a sentence says what is going on, with the time to full or empty, the night rate or the next planned outage
-  - The TV page follows the chosen drawing
+  - Diagram, House, River and Day dial are drawn larger and take the same space as Classic on a desktop and the TV page, so the cards below no longer move when you switch
+  - Classic, the default, is unchanged
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
