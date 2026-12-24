@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.21.0"
+version: "0.21.1"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,10 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  the discharge floor on the backup output can be changed
+  more careful battery runtime estimates in a power cut
 
-  - Settings → Battery: Discharge floor on backup output (register 43138) can be changed, next to the off-grid floor: at least 10%, above the force-charge SOC and below the max charge SOC
-  - Keep both floors the same: Solis does not say which one an inverter follows in a power cut, and the runtime estimates use the backup-output floor
-  - Make the first change a small one while watching the inverter display or SolisCloud: writing these two registers has not been tried on a real inverter yet
+  - Backup runtime counts down to the highest of the three discharge floors (over-discharge SOC, backup output, off-grid), because Solis does not say which one an inverter follows
+  - During a power cut it uses what the battery really supplies, including the inverter's own use, instead of the house load only: expect a shorter, more realistic time
+  - The same on the Overview, TV and Events pages, in Telegram, Home Assistant (MQTT) and MCP; the Battery runtime card and the planned-outage warnings use the new floor too
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
