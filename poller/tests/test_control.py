@@ -11,6 +11,7 @@ import api
 from control import (
     REG_BACKUP_SOC,
     REG_CLOCK,
+    REG_EPS_DOD,
     REG_FORCE_CHARGE_SOC,
     REG_MAX_CHARGE_A,
     REG_MAX_CHARGE_SOC,
@@ -254,10 +255,21 @@ def test_offgrid_floor_bounds():
     assert r["applied"] == "Off-grid floor: 30% -> 20%"
 
 
-def test_offgrid_floor_absolute_minimum():
+def test_backup_output_floor_bounds():
+    ctl, inv, *_ = make()
+    assert err(ctl.apply, "eps_dod", 10).status == 400               # must stay above force-charge SOC (10)
+    assert err(ctl.apply, "eps_dod", 100).status == 400              # must stay below max charge SOC (100)
+    assert err(ctl.apply, "eps_dod", 20.5).status == 400
+    r = ctl.apply("eps_dod", 15)
+    assert inv.writes == [("fc16", REG_EPS_DOD, [15])] and r["verified"]     # the off-grid floor next to it untouched
+    assert r["applied"] == "Backup-output floor: 20% -> 15%"
+
+
+@pytest.mark.parametrize("setting", ["offgrid_overdischarge_soc", "eps_dod"])
+def test_floors_without_grid_absolute_minimum(setting):
     ctl, *_ = make(regs={43018: 5})
-    assert err(ctl.apply, "offgrid_overdischarge_soc", 9).status == 400
-    assert ctl.apply("offgrid_overdischarge_soc", 10)["verified"]
+    assert err(ctl.apply, setting, 9).status == 400
+    assert ctl.apply(setting, 10)["verified"]
 
 
 # ---------------------------------------------------------------- time of use

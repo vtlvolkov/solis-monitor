@@ -378,6 +378,8 @@ export const UK: Record<string, string> = {
   "Turn off": "Вимкнути", "Turn on": "Увімкнути",
   "Normal discharging stops here (keeps a reserve when the grid is up)":
     "Звичайне розряджання зупиняється тут (тримає запас, коли є мережа)",
+  "Charge kept when the backup output runs in EPS mode; keep it the same as the off-grid floor":
+    "Заряд, що залишається, коли резервний вихід працює в режимі EPS; тримайте таким самим, як межа в автономному режимі",
   "Discharging stops here when the inverter runs off-grid": "Розряджання зупиняється тут, коли інвертор працює автономно",
   "Target kept in reserve battery mode": "Цільовий рівень у резервному режимі батареї",
   "Charging stops here": "Заряджання зупиняється тут",

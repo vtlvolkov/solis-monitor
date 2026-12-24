@@ -3,7 +3,7 @@ import { t, tx, unit } from './i18n';
 
 export type SettingKey = 'grid_charging' | 'time_of_use_mode' | 'reserve_mode'
   | 'max_charge_current_a' | 'max_discharge_current_a' | 'overdischarge_soc' | 'backup_soc'
-  | 'max_charge_soc' | 'force_charge_soc' | 'offgrid_overdischarge_soc'
+  | 'max_charge_soc' | 'force_charge_soc' | 'offgrid_overdischarge_soc' | 'eps_dod'
   | 'tou_slot' | 'clock_sync';
 
 export interface TouSlot {
@@ -70,6 +70,7 @@ export const LABELS: Record<SettingKey, string> = {
   max_charge_soc: tx('Max charge SOC'),
   force_charge_soc: tx('Force-charge SOC'),
   offgrid_overdischarge_soc: tx('Off-grid floor'),
+  eps_dod: tx('Discharge floor on backup output'),
   tou_slot: tx('Time-of-Use slot'),
   clock_sync: tx('Inverter clock'),
 };
@@ -113,8 +114,8 @@ export function blockedReason(s: SettingsPayload, key: SettingKey, waitS: number
   return null;
 }
 
-export type SocKey = 'overdischarge_soc' | 'backup_soc' | 'max_charge_soc' | 'force_charge_soc' | 'offgrid_overdischarge_soc';
-export const SOC_KEYS: SocKey[] = ['overdischarge_soc', 'backup_soc', 'max_charge_soc', 'force_charge_soc', 'offgrid_overdischarge_soc'];
+export type SocKey = 'overdischarge_soc' | 'backup_soc' | 'max_charge_soc' | 'force_charge_soc' | 'offgrid_overdischarge_soc' | 'eps_dod';
+export const SOC_KEYS: SocKey[] = ['overdischarge_soc', 'backup_soc', 'max_charge_soc', 'force_charge_soc', 'offgrid_overdischarge_soc', 'eps_dod'];
 
 /** Allowed [lo, hi] for a SOC setting. Mirrors the poller's checks (which have the final say). */
 export function socBounds(b: SettingsPayload['battery'], key: SocKey): [number, number] {
@@ -124,7 +125,8 @@ export function socBounds(b: SettingsPayload['battery'], key: SocKey): [number, 
     case 'backup_soc': return [b.overdischarge_soc, b.max_charge_soc];
     case 'max_charge_soc': return [Math.max(70, b.overdischarge_soc + 1, b.backup_soc, ...floors), 100];
     case 'force_charge_soc': return [5, Math.min(b.overdischarge_soc, ...floors) - 1];
-    case 'offgrid_overdischarge_soc': return [Math.max(10, b.force_charge_soc + 1), b.max_charge_soc - 1];
+    case 'offgrid_overdischarge_soc':
+    case 'eps_dod': return [Math.max(10, b.force_charge_soc + 1), b.max_charge_soc - 1];
   }
 }
 
