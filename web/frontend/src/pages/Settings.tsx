@@ -378,6 +378,8 @@ export function Settings({ live, now }: { live: LiveState; now: number }) {
               <>
                 <SocRow s={s} k="overdischarge_soc" wait={wait} onPropose={propose}
                         hint={tx('Normal discharging stops here (keeps a reserve when the grid is up)')} />
+                <SocRow s={s} k="offgrid_overdischarge_soc" wait={wait} onPropose={propose}
+                        hint={tx('Discharging stops here when the inverter runs off-grid')} />
                 <SocRow s={s} k="backup_soc" wait={wait} onPropose={propose}
                         hint={tx('Target kept in reserve battery mode')} />
                 <SocRow s={s} k="max_charge_soc" wait={wait} onPropose={propose}
@@ -388,7 +390,6 @@ export function Settings({ live, now }: { live: LiveState; now: number }) {
                 <CurrentRow s={s} k="max_discharge_current_a" wait={wait} onPropose={propose} />
                 <dl class="kv kv-tight">
                   <div><dt>{t('Discharge floor on backup output')}</dt><dd>{s.battery.eps_dod}%</dd></div>
-                  <div><dt>{t('Off-grid floor')}</dt><dd>{s.battery.offgrid_overdischarge_soc}%</dd></div>
                   <div><dt>{t('Rated capacity (setting)')}</dt><dd>{s.battery.rated_capacity_ah} {unit('Ah')}</dd></div>
                   <div><dt>{t('Float / equalise voltage')}</dt><dd>{s.battery.float_voltage} {unit('V')} / {s.battery.equalize_voltage} {unit('V')}</dd></div>
                 </dl>
