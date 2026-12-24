@@ -6,7 +6,7 @@ import type { OutagePayload } from '../lib/outages';
 import type { CostPayload } from '../components/OverviewCards';
 import { useSavedLayout } from '../components/OverviewEditor';
 import { PowerFlow } from '../components/PowerFlow';
-import { Runtime, useAvgLoad, useFullCharge } from '../components/Runtime';
+import { Runtime, useFullCharge, useRuntimeLoad } from '../components/Runtime';
 import { TimeChart } from '../charts/TimeChart';
 import { POWER, REFRESH_MS, readRange, useFetch } from './Charts';
 import { RANGES, type HistoryPayload, type Range } from '../lib/api';
@@ -17,7 +17,7 @@ import type { ForecastPayload } from '../lib/forecast';
 import { clockTime, power } from '../lib/format';
 import type { LiveState } from '../lib/live';
 import { usePoll, type EventsPayload } from '../lib/poll';
-import { formatHours, gridLost, runtimeHours } from '../lib/runtime';
+import { formatHours, gridLost, runtimeHours, runtimeLoad } from '../lib/runtime';
 import type { DeviceInfo } from '../lib/devices';
 import type { SettingsPayload } from '../lib/settings';
 
@@ -57,7 +57,6 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
   const hasPoint = !!live.data?.time;
   const info = usePoll<DeviceInfo>('/api/devices', 60_000).data;
   const events = usePoll<EventsPayload>('/api/events?days=7', 60_000).data;
-  const avgLoad = useAvgLoad();
   const sched = usePoll<SettingsPayload>('/api/schedule', 120_000);   // the current limits, for the battery gauges
   const planned = usePoll<OutagePayload>('/api/outage-schedule', 300_000).data;
   const look = useSavedLayout().flow;                                 // the drawing chosen on the Overview
@@ -66,9 +65,10 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
   const hist = useFetch<HistoryPayload>(`/api/history?fields=${FIELDS}&range=${range}&every=auto&agg=mean`, REFRESH_MS[range]);
   const h = hist.data;
   const fullIn = useFullCharge(fields, info);
+  const load = useRuntimeLoad(fields);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
-  const floor = info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc;
-  const hoursLeft = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, fields?.total_load_power);
+  const floor = info?.backup.floor_pct;
+  const hoursLeft = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, runtimeLoad(fields));
   const chart = (title: string, series: typeof POWER, height: number, opts: { zeroLine?: boolean; minY?: number; maxY?: number; fill?: boolean } = {}) => (
     <Card title={title} class={`chart-card ${opts.fill ? 'chart-fill' : ''}`}>
       {h ? <TimeChart data={h} series={series} height={height} font={18} inline {...opts} />
@@ -81,7 +81,7 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
     : <Skeleton h={560} />}</div>;
   const bars = <GaugeBars fields={fields} settings={sched.data} error={sched.error} />;
   const battery = fields
-    ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} avgLoad={avgLoad} />} />
+    ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} load={load} />} />
     : <Card title="Battery"><Skeleton h={100} /></Card>;
   const today = <div class="tv-today">{fields ? <TodayRow fields={fields} /> : <Card title="Today"><Skeleton h={60} /></Card>}</div>;
   const power_ = chart('Power flows', POWER, 400, { zeroLine: true, fill: true });     // fills the rest of the column, so it ends level with the left one
@@ -111,7 +111,7 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
           <div class="banner banner-bad outage-banner" role="alert" data-testid="outage-banner">
             <strong>{t('Grid outage')}</strong>
             <span>{t('Running on battery')} · {fields?.battery_soc == null ? '--' : Math.round(fields.battery_soc) + '%'} ·
-              {' '}{t('≈ {h} left at {load}', { h: formatHours(hoursLeft), load: power(fields?.total_load_power) })}</span>
+              {' '}{t('≈ {h} left at {load}', { h: formatHours(hoursLeft), load: power(runtimeLoad(fields)) })}</span>
           </div>
         )}
         <div class="tv-grid">

@@ -11,7 +11,7 @@ export interface DeviceInfo {
     alarms: { key: string; name: string; severity: 'fault' | 'warning' }[]; no_grid: boolean;
     dc_bus_voltage: number; power_limit_pct: number; grid_standard_code: number;
   };
-  backup: { voltage: number; current: number; eps_dod_pct: number; offgrid_dod_pct: number; switch_time_ms: number };
+  backup: { voltage: number; current: number; eps_dod_pct: number; offgrid_dod_pct: number; floor_pct: number | null; switch_time_ms: number };
   battery: {
     bms_voltage: number; bms_current: number; bms_charge_limit_a: number; bms_discharge_limit_a: number;
     bms_temperature?: number | null;   // missing from a poller older than v0.2.1

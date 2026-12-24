@@ -5,7 +5,7 @@ const info = (patch: { inv?: object; bat?: object; met?: object } = {}): DeviceI
   inverter: { serial: '1234567890123456', model_code: '0x3173', dsp_version: '0x0013', hmi_version: '0x0026',
               clock: '2026-10-18T20:37:10', status_code: 3, status: 'Generating', fault_codes: [], has_fault: false,
               alarms: [], no_grid: false, dc_bus_voltage: 480.6, power_limit_pct: 100, grid_standard_code: 110, ...patch.inv },
-  backup: { voltage: 214.8, current: 3.7, eps_dod_pct: 20, offgrid_dod_pct: 30, switch_time_ms: 2000 },
+  backup: { voltage: 214.8, current: 3.7, eps_dod_pct: 20, offgrid_dod_pct: 30, floor_pct: 30, switch_time_ms: 2000 },
   battery: { bms_voltage: 53.1, bms_current: 1, bms_charge_limit_a: 20, bms_discharge_limit_a: 100,
              bms_failure_codes: [], has_fault: false, connected: true, model: 'Code 0x0004', rated_capacity_ah: 126,
              capacity_kwh: 6.45, capacity_source: 'inverter', max_charge_soc: 100, overdischarge_soc: 20,

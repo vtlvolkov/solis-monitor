@@ -1,6 +1,9 @@
 import threading
 import time
 
+import pytest
+
+import faults
 import notify
 from notify import Alerts, Telegram
 
@@ -52,6 +55,25 @@ def test_outage_start_and_end():
     clock.t += 2 * 3600 + 11 * 60
     a.events([ev("outage", "end", soc=71)], {})
     assert sent[-1] == "✅ Power is back (21:15). Outage lasted 2 h 11 min; battery 98% → 71%."
+
+
+def test_outage_runtime_uses_what_the_battery_really_supplies():
+    a, sent, _ = make()
+    out = {"grid_voltage": 2.5, "total_load_power": 170.0, "battery_power_signed": -246.0}
+    a.events([ev("outage", "start", soc=98, load=170.0)], out)
+    assert sent[-1].endswith("98%, ≈ 16 h 10 min at 0.25 kW.")            # 78 % of 5.12 kWh at 246 W, not 23 h at 170 W
+    a.snapshot({**out, "battery_soc": 50})
+    assert sent[-1] == "🔋 Battery at 50% during the outage: ≈ 6 h 10 min left at 0.25 kW."
+
+
+@pytest.mark.parametrize("vals,watts", [
+    ({"grid_voltage": 2.5, "total_load_power": 170, "battery_power_signed": -246}, 246),
+    ({"grid_voltage": 2.5, "total_load_power": 170, "battery_power_signed": 900}, 170),     # the sun charges it: the load
+    ({"grid_voltage": 230, "total_load_power": 170, "battery_power_signed": -246}, 170),    # the grid is up
+    ({"grid_voltage": 2.5, "total_load_power": 170}, 170), ({}, None),
+])
+def test_runtime_load(vals, watts):
+    assert faults.runtime_load(vals) == watts
 
 
 def test_restored_outage_is_not_announced_again_but_ends_with_its_real_duration():

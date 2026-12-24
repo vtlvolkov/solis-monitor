@@ -56,6 +56,13 @@ def _ascii(regs):
     return "".join(c for c in chars if c.isprintable() and c != "\x00").strip()
 
 
+def backup_floor(*socs) -> int | None:
+    """The SOC to expect the backup output to stop at in a power cut: the highest of the over-discharge, backup-output
+    and off-grid floors, because Solis does not say which of them an inverter follows. Values no SOC can have are left out."""
+    known = [s for s in socs if s is not None and 0 < s <= 100]
+    return max(known) if known else None
+
+
 def decode(r: dict[int, int], h: dict[int, int] | None = None, capacity_kwh: float | None = None,
            source: str = "BATTERY_CAPACITY_KWH") -> dict:
     """r: input register -> raw value for every register in BLOCKS; h: holding registers in HOLDING.
@@ -97,8 +104,9 @@ def decode(r: dict[int, int], h: dict[int, int] | None = None, capacity_kwh: flo
         "backup": {
             "voltage": round(r[33137] / 10, 1),
             "current": round(r[33138] / 10, 1),
-            "eps_dod_pct": r[33298],                     # backup output stops discharging at this SOC
+            "eps_dod_pct": r[33298],                     # backup output stops discharging at this SOC (EPS mode)
             "offgrid_dod_pct": r[33297],
+            "floor_pct": backup_floor(h.get(43011), r[33298], r[33297]),     # what every runtime estimate counts down to
             "switch_time_ms": r[33299] * 10,             # protocol unit: 10 ms
         },
         "battery": {

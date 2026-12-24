@@ -51,7 +51,7 @@ machine. Give the poller its own MQTT user. Use the broker's address on your hom
 ```
 
 Power in W (`battery_power`: + charging, − discharging; `grid_power`: + import, − export), energy in kWh.
-`backup_runtime_h` is the time the battery would last at the current load, down to the backup floor;
+`backup_runtime_h` is the time the battery would last at the current load (in a power cut: at what the battery really supplies), down to the highest of the three discharge floors;
 `next_outage` is the start of the next planned outage when an [outage schedule](dashboard.md#planned-outages-графік-відключень)
 is set, otherwise `null`. A reading the inverter did not give is `null`.
 
