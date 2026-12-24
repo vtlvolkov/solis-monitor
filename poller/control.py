@@ -46,7 +46,7 @@ REG_STORAGE_SWITCH = 43110       # bitfield, see STORAGE_BITS
 REG_MAX_CHARGE_A = 43117
 REG_MAX_DISCHARGE_A = 43118
 REG_OFFGRID_SOC = 43137
-REG_EPS_DOD = 43138
+REG_EPS_DOD = 43138              # called a depth of discharge, but holds the SOC to keep (SolisCloud guide, 2.8.12)
 REG_TOU_SWITCH = 43707           # bits 0-5 charge slots 1-6, bits 6-11 discharge slots 1-6
 REG_TOU_CHARGE = 43708           # 7 registers per slot: SOC, current 0.1 A, voltage 0.1 V, start h, start m, end h, end m
 REG_TOU_DISCHARGE = 43750
@@ -62,10 +62,11 @@ STORAGE_BITS = {0: "self_use", 1: "time_of_use", 2: "off_grid", 3: "battery_wake
 FLAG_SETTINGS = {"grid_charging": (BIT_GRID_CHARGE, "Grid charging", ("forbidden", "allowed")),
                  "time_of_use_mode": (BIT_TIME_OF_USE, "Time-of-Use mode", ("off", "on")),
                  "reserve_mode": (BIT_RESERVE, "Reserve battery mode", ("off", "on"))}
-SOC_SETTINGS = ("overdischarge_soc", "backup_soc", "max_charge_soc", "force_charge_soc", "offgrid_overdischarge_soc")
+SOC_SETTINGS = ("overdischarge_soc", "backup_soc", "max_charge_soc", "force_charge_soc", "offgrid_overdischarge_soc",
+                "eps_dod")
 MIN_MAX_CHARGE_SOC = 70          # conservative: a lower charge ceiling is almost always a typo
 MIN_FORCE_CHARGE_SOC = 5
-MIN_OFFGRID_SOC = 10             # the range SolisCloud allows starts here
+MIN_OFFGRID_SOC = 10             # the range SolisCloud allows starts here, for both floors without the grid
 CURRENT_REGS = {"max_charge_current_a": REG_MAX_CHARGE_A, "max_discharge_current_a": REG_MAX_DISCHARGE_A}
 SETTLE_S = 3                     # some firmwares revert a value within seconds
 READBACKS = 3                    # others show the new value only later (43010 took > 3 s): read up to 3 times, 3 s apart
@@ -607,6 +608,9 @@ class Controller:
             if setting == "offgrid_overdischarge_soc":                   # only the floor; off-grid mode itself is never switched
                 soc = self._int(value, "Off-grid floor", max(MIN_OFFGRID_SOC, force + 1), max_soc - 1)
                 return REG_OFFGRID_SOC, [offgrid], [soc], f"Off-grid floor: {offgrid}% -> {soc}%", True
+            if setting == "eps_dod":
+                soc = self._int(value, "Backup-output floor", max(MIN_OFFGRID_SOC, force + 1), max_soc - 1)
+                return REG_EPS_DOD, [eps], [soc], f"Backup-output floor: {eps}% -> {soc}%", True
             soc = self._int(value, "Force-charge SOC", MIN_FORCE_CHARGE_SOC, min(over, offgrid, eps) - 1)
             return REG_FORCE_CHARGE_SOC, [force], [soc], f"Force-charge SOC: {force}% -> {soc}%", True
 

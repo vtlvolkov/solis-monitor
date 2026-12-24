@@ -69,6 +69,7 @@ describe('new settings', () => {
     expect(describeChange('max_charge_soc', 100, 90)).toBe('Max charge SOC: 100% → 90%');
     expect(describeChange('force_charge_soc', 10, 15)).toBe('Force-charge SOC: 10% → 15%');
     expect(describeChange('offgrid_overdischarge_soc', 30, 20)).toBe('Off-grid floor: 30% → 20%');
+    expect(describeChange('eps_dod', 20, 15)).toBe('Discharge floor on backup output: 20% → 15%');
   });
   it('socBounds mirrors the poller', () => {
     const b = base.battery;   // max 100, over-discharge 20, force 10, backup 80, off-grid 30, backup output 20
@@ -77,6 +78,7 @@ describe('new settings', () => {
     expect(socBounds(b, 'max_charge_soc')).toEqual([80, 100]);
     expect(socBounds(b, 'force_charge_soc')).toEqual([5, 19]);
     expect(socBounds(b, 'offgrid_overdischarge_soc')).toEqual([11, 99]);
+    expect(socBounds(b, 'eps_dod')).toEqual([11, 99]);
     expect(socBounds({ ...b, force_charge_soc: 5 }, 'offgrid_overdischarge_soc')).toEqual([10, 99]);
     expect(socBounds({ ...b, backup_soc: 30 }, 'max_charge_soc')).toEqual([70, 100]);
     expect(socBounds({ ...b, eps_dod: 12 }, 'force_charge_soc')).toEqual([5, 11]);
