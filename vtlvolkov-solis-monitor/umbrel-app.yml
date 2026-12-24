@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.20.0"
+version: "0.21.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,9 +36,10 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  the off-grid floor can be changed
+  the discharge floor on the backup output can be changed
 
-  - Settings → Battery: Off-grid floor (register 43137) can be changed, like the other battery limits: at least 10%, above the force-charge SOC and below the max charge SOC
-  - Make the first change a small one while watching the inverter display or SolisCloud: writing this register has not been tried on a real inverter yet
+  - Settings → Battery: Discharge floor on backup output (register 43138) can be changed, next to the off-grid floor: at least 10%, above the force-charge SOC and below the max charge SOC
+  - Keep both floors the same: Solis does not say which one an inverter follows in a power cut, and the runtime estimates use the backup-output floor
+  - Make the first change a small one while watching the inverter display or SolisCloud: writing these two registers has not been tried on a real inverter yet
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
