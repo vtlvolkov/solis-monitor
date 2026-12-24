@@ -14,6 +14,7 @@ from control import (
     REG_FORCE_CHARGE_SOC,
     REG_MAX_CHARGE_A,
     REG_MAX_CHARGE_SOC,
+    REG_OFFGRID_SOC,
     REG_OVERDISCHARGE_SOC,
     REG_STORAGE_SWITCH,
     REG_TOU_CHARGE,
@@ -241,6 +242,22 @@ def test_force_charge_soc_stays_below_backup_floors():
     ctl, *_ = make(regs={43011: 40, 43138: 12})                     # backup-output floor 12%
     assert err(ctl.apply, "force_charge_soc", 12).status == 400
     assert ctl.apply("force_charge_soc", 11)["verified"]
+
+
+def test_offgrid_floor_bounds():
+    ctl, inv, *_ = make()
+    assert err(ctl.apply, "offgrid_overdischarge_soc", 10).status == 400    # must stay above force-charge SOC (10)
+    assert err(ctl.apply, "offgrid_overdischarge_soc", 100).status == 400   # must stay below max charge SOC (100)
+    assert err(ctl.apply, "offgrid_overdischarge_soc", 20.5).status == 400
+    r = ctl.apply("offgrid_overdischarge_soc", 20)
+    assert inv.writes == [("fc16", REG_OFFGRID_SOC, [20])] and r["verified"]   # 43138 and off-grid mode untouched
+    assert r["applied"] == "Off-grid floor: 30% -> 20%"
+
+
+def test_offgrid_floor_absolute_minimum():
+    ctl, *_ = make(regs={43018: 5})
+    assert err(ctl.apply, "offgrid_overdischarge_soc", 9).status == 400
+    assert ctl.apply("offgrid_overdischarge_soc", 10)["verified"]
 
 
 # ---------------------------------------------------------------- time of use
