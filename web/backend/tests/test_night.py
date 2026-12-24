@@ -265,3 +265,19 @@ def test_runtime_route():
     body = client().get("/api/battery-runtime").json()
     assert body["available"] is True and body["start_soc"] == 34 and body["currency"] == "UAH"
     assert client(control=Control(capacity=None)).get("/api/battery-runtime").json() == {"available": False, "missing": "capacity"}
+
+
+def test_runtime_route_in_a_power_cut_counts_down_to_the_backup_floor(monkeypatch):
+    class Reserve(Control):                                  # reserve mode keeps 30 % while the grid is up
+        def cached_settings(self):
+            st, body = super().cached_settings()
+            return st, {**body, "reserve_mode": True}
+
+        def devices(self):
+            st, body = super().devices()
+            return st, {**body, "backup": {"floor_pct": 25}}
+
+    assert client(control=Reserve()).get("/api/battery-runtime").json()["floor"] == 30
+    monkeypatch.setattr(Repo, "latest", lambda self: (kyiv(12, 20, 20, 45).astimezone(timezone.utc), {"battery_soc": 34.0, "grid_voltage": 2.5}))
+    assert client(control=Reserve()).get("/api/battery-runtime").json()["floor"] == 25
+    assert client().get("/api/battery-runtime").json()["floor"] == 20          # no device details: the normal floor

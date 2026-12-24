@@ -11,6 +11,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
+from . import shaping
 from .validation import FIELD_SET, RANGES, auto_window
 
 INSTRUCTIONS = (
@@ -79,9 +80,7 @@ def build_mcp(api: DataApi) -> MCPServer:
         last on backup at the current load."""
         p = await api.live()
         f = p["fields"]
-        # same rule as poller/faults.py grid_lost() and the dashboard's lib/runtime.ts
-        lost = bool(int(f.get("fault_code_01") or 0) & 1) or f.get("status_code") == 0x1015 or \
-            (f.get("grid_voltage") is not None and f["grid_voltage"] < 100)
+        lost = shaping.grid_lost(f)
         bp = f.get("battery_power_signed")
         out = {
             "time": p["time"], "online": p["online"], "age_s": p["age_s"], "stale": not p["online"],
@@ -103,10 +102,11 @@ def build_mcp(api: DataApi) -> MCPServer:
         }
         try:
             d = _poller_body(await api.devices(), "device details")
-            floor = d["backup"]["eps_dod_pct"]
+            floor = d["backup"]["floor_pct"]
+            load = shaping.runtime_load(f)
             cap = d["battery"]["capacity_kwh"]
-            out["backup_runtime"] = {"hours": _runtime_h(f.get("battery_soc"), floor, cap, f.get("total_load_power")),
-                                     "down_to_soc_pct": floor, "capacity_kwh": cap, "at_load_w": f.get("total_load_power")}
+            out["backup_runtime"] = {"hours": _runtime_h(f.get("battery_soc"), floor, cap, load),
+                                     "down_to_soc_pct": floor, "capacity_kwh": cap, "at_load_w": load}
             out["inverter_state"] = d["inverter"]["status"]
             out["active_alarms"] = [a["name"] for a in d["inverter"]["alarms"]]
         except (RuntimeError, KeyError, TypeError):   # poller down or device details incomplete

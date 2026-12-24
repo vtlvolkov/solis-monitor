@@ -4,6 +4,8 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 
+import pytest
+
 import api
 import control
 import device
@@ -56,7 +58,7 @@ def test_decode_live_dump():
     assert bat["overdischarge_soc"] == 20 and bat["backup_soc"] == 80 and bat["force_charge_soc"] == 10
     assert bat["model"] == "Dyness LV"
     assert inv["dc_bus_voltage"] == 480.6 and inv["alarms"] == [] and inv["no_grid"] is False
-    assert d["backup"] == {"voltage": 214.8, "current": 3.7, "eps_dod_pct": 20, "offgrid_dod_pct": 30,
+    assert d["backup"] == {"voltage": 214.8, "current": 3.7, "eps_dod_pct": 20, "offgrid_dod_pct": 30, "floor_pct": 30,
                            "switch_time_ms": 2000}
     assert met["location"] == "Grid" and met["type"] == "Eastron 1-phase"
     assert met["voltage"] == 210.7 and met["current"] == 3.94 and met["frequency"] == 50.0
@@ -224,3 +226,11 @@ def test_clock_drift_reads_the_inverter_clock_in_the_site_zone():
     assert device.clock_drift_s("2026-10-18T19:16:00", "2026-10-18T16:04:30+00:00", "Europe/Kyiv") == 690.0
     assert device.clock_drift_s(None, "2026-10-18T16:04:30+00:00", "Europe/Kyiv") is None          # unreadable clock
     assert device.clock_drift_s("2026-10-18T19:04:00", "2026-10-18T16:04:30+00:00", "Not/AZone") is None
+
+
+@pytest.mark.parametrize("socs,floor", [
+    ((20, 20, 30), 30), ((40, 20, 30), 40), ((None, 20, 0), 20),      # 0 and 65535: a register this unit does not have
+    ((20, 65535, 15), 20), ((None, 0, 0), None),
+])
+def test_backup_floor_is_the_highest_one_that_makes_sense(socs, floor):
+    assert device.backup_floor(*socs) == floor

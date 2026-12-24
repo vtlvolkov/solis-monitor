@@ -333,8 +333,8 @@ def main():
 
     def battery_for_runtime():                    # (capacity kWh, SOC floor on backup) from cached device info
         d = ctl.devices.cached()
-        if d and d["battery"]["capacity_kwh"]:
-            return d["battery"]["capacity_kwh"], d["backup"]["eps_dod_pct"]
+        if d and d["battery"]["capacity_kwh"] and d["backup"]["floor_pct"] is not None:
+            return d["battery"]["capacity_kwh"], d["backup"]["floor_pct"]
         return None
     alerts = notify.from_env(battery_for_runtime)
     ctl.telegram = alerts.telegram
@@ -368,10 +368,10 @@ def main():
 
     def battery_for_outage():                     # (capacity kWh, backup floor SOC, max charge SOC)
         d = ctl.devices.cached()
-        if not (d and d["battery"]["capacity_kwh"]):
+        if not (d and d["battery"]["capacity_kwh"] and d["backup"]["floor_pct"] is not None):
             return None
         max_soc = (ctl._settings_cache or {}).get("battery", {}).get("max_charge_soc")
-        return d["battery"]["capacity_kwh"], d["backup"]["eps_dod_pct"], max_soc
+        return d["battery"]["capacity_kwh"], d["backup"]["floor_pct"], max_soc
 
     # The solar forecast (Open-Meteo): fetched every hour while set up; corrected by what the panels really made
     actual_cache = {"at": -1e9, "v": {}}
@@ -465,7 +465,7 @@ def main():
             for ev in events:
                 publisher.publish_event(ev)
             if publisher.cfg["enabled"]:
-                publisher.publish_state(vals, tracker.active_events(), alerts._runtime(vals.get("battery_soc"), vals.get("total_load_power")),
+                publisher.publish_state(vals, tracker.active_events(), alerts._runtime(vals.get("battery_soc"), faults.runtime_load(vals)),
                                         next_outage(), force=bool(events))
         except Exception as exc:
             log.debug("MQTT publish failed: %s", exc)

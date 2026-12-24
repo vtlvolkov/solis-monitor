@@ -25,6 +25,12 @@ export function recentLoad(t: number[], watts: (number | null)[], nowS: number):
   return mean(watts.filter((_, i) => t[i] >= nowS - 900));
 }
 
+/** What the battery supplied on average over the last 15 minutes, leaving out the time it did not (before the outage, sun). */
+export function recentDraw(t: number[], watts: (number | null)[], nowS: number): number | null {
+  const w = mean(watts.filter((v, i) => t[i] >= nowS - 900 && ok(v) && v <= -20));
+  return w == null ? null : -w;
+}
+
 /** Average charging power over the last 15 minutes, leaving out the time it was not charging (just started, a pause). */
 export function chargeRate(t: number[], watts: (number | null)[], nowS: number): number | null {
   return mean(watts.filter((w, i) => t[i] >= nowS - 900 && ok(w) && w >= 20));
@@ -62,3 +68,12 @@ export function mean(vals: (number | null)[]): number | null {
   const v = vals.filter(ok);
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
+
+/** In a power cut, the W the battery supplies: the load plus the inverter's own use, less what the panels cover. Otherwise null. */
+export function batteryDraw(f: Fields | null | undefined): number | null {
+  const w = -(f?.battery_power_signed ?? 0);
+  return gridLost(f) && w >= 20 ? w : null;
+}
+
+/** The W a runtime estimate divides by right now. Same rule as the poller's faults.runtime_load. */
+export const runtimeLoad = (f: Fields | null | undefined): number | null => batteryDraw(f) ?? f?.total_load_power ?? null;

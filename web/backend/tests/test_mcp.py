@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+from app import shaping
 from app.config import Settings
 from app.main import create_app
 
@@ -42,7 +43,7 @@ class Repo:
 
 class Ctl:
     def devices(self):
-        return 200, {"backup": {"eps_dod_pct": 20}, "battery": {"capacity_kwh": 5.12},
+        return 200, {"backup": {"eps_dod_pct": 10, "floor_pct": 20}, "battery": {"capacity_kwh": 5.12},
                      "inverter": {"status": "Generating", "alarms": []}}
 
     def cached_settings(self):
@@ -103,6 +104,14 @@ def test_get_status():
         assert s["online"] is True and s["grid"]["state"] == "connected" and s["battery"]["soc_pct"] == 98.0
         assert s["battery"]["state"] == "idle"
         assert s["backup_runtime"] == {"hours": 6.1, "down_to_soc_pct": 20, "capacity_kwh": 5.12, "at_load_w": 650.0}
+
+
+def test_runtime_load_and_grid_lost():
+    out = {"grid_voltage": 2.5, "total_load_power": 170.0, "battery_power_signed": -246.0}
+    assert shaping.grid_lost(out) and shaping.runtime_load(out) == 246
+    assert shaping.runtime_load({**out, "battery_power_signed": 900.0}) == 170      # the sun charges it
+    assert shaping.runtime_load({**out, "grid_voltage": 230.0}) == 170              # the grid is up
+    assert shaping.grid_lost({"status_code": 0x1015}) and shaping.grid_lost({"fault_code_01": 1.0}) and not shaping.grid_lost({})
 
 
 def test_get_history_and_validation():

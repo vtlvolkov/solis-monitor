@@ -68,7 +68,10 @@ def build(ctx: Context) -> APIRouter:
             out["missing"] = "poller"
             return out
         latest = await call(repo.latest)
-        out["soc"] = _num((latest[1] if latest else {}).get("battery_soc"))
+        fields = latest[1] if latest else {}
+        out["soc"] = _num(fields.get("battery_soc"))
+        # in a power cut the battery stops at the backup floor instead, and the reserve is there to be used
+        out["outage_floor"] = _num(((info or {}).get("backup") or {}).get("floor_pct")) if shaping.grid_lost(fields) else None
         prof = cache.get("profile")
         if not prof or (t - prof["at"]).total_seconds() > 900:
             times, series = await call(repo.history_between, ["total_load_power"], t - timedelta(days=night.LOAD_DAYS), t, "1h", "mean")
@@ -114,7 +117,7 @@ def build(ctx: Context) -> APIRouter:
             settings = b["settings"]
             sched = night.schedule_soc(settings, tf) if night.two_zone(tf) else None
             body = {"available": True, "missing": None, "currency": s.tariff_currency,
-                    **night.runtime(t, s.tz, tf, soc=b["soc"], floor=b["floor"], capacity_kwh=b["capacity"],
+                    **night.runtime(t, s.tz, tf, soc=b["soc"], floor=b["outage_floor"] or b["floor"], capacity_kwh=b["capacity"],
                                     profile=b["profile"], schedule_soc=sched)}
         cache["runtime"] = {"at": t, "body": body}
         return body

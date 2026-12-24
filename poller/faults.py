@@ -110,6 +110,13 @@ def grid_lost(vals: dict) -> bool:
     return v is not None and v < GRID_LOST_BELOW_V
 
 
+def runtime_load(vals: dict) -> float | None:
+    """The watts a runtime estimate divides by. In a power cut what the battery really supplies, which includes the
+    inverter's own use (~80 W, a third of a small load) and leaves out what the panels cover; otherwise the house load."""
+    draw = -(vals.get("battery_power_signed") or 0)
+    return draw if grid_lost(vals) and draw >= 20 else vals.get("total_load_power")
+
+
 class EventTracker:
     """Turns poll snapshots into start/end events. A change must be seen `debounce`
     polls in a row before it counts, so a single odd reading doesn't create an event.

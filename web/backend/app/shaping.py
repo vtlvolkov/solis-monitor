@@ -19,6 +19,19 @@ def live_payload(latest, now: datetime) -> dict:
             "online": age <= ONLINE_MAX_AGE_S, "fields": fields}
 
 
+def grid_lost(fields: dict) -> bool:
+    """Same rule as poller/faults.py grid_lost() and the dashboard's lib/runtime.ts."""
+    volts = fields.get("grid_voltage")
+    return bool(int(fields.get("fault_code_01") or 0) & 1) or fields.get("status_code") == 0x1015 or (volts is not None and volts < 100)
+
+
+def runtime_load(fields: dict):
+    """The watts a runtime estimate divides by, as in poller/faults.py runtime_load(): in a power cut what the
+    battery supplies (the inverter's own use included), otherwise the house load."""
+    draw = -(fields.get("battery_power_signed") or 0)
+    return draw if grid_lost(fields) and draw >= 20 else fields.get("total_load_power")
+
+
 def _num(v):
     if v is None:
         return None

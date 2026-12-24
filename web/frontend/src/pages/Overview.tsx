@@ -15,7 +15,7 @@ import { AddCardsDialog, EditBar, FlowPicker, LayoutColumns, useLayoutEditor, us
 import type { OutagePayload } from '../lib/outages';
 import type { SettingsPayload } from '../lib/settings';
 import { GaugeBars } from '../components/GaugeBars';
-import { Runtime, useAvgLoad, useFullCharge } from '../components/Runtime';
+import { Runtime, useFullCharge, useRuntimeLoad } from '../components/Runtime';
 import { PowerFlow } from '../components/PowerFlow';
 import type { HistoryPayload } from '../lib/api';
 import type { DeviceInfo } from '../lib/devices';
@@ -25,7 +25,7 @@ import { t } from '../lib/i18n';
 import { addCard, defaultLayout, onPage } from '../lib/layout';
 import type { LiveState } from '../lib/live';
 import { usePoll, type EventsPayload } from '../lib/poll';
-import { formatHours, gridLost, runtimeHours } from '../lib/runtime';
+import { formatHours, gridLost, runtimeHours, runtimeLoad } from '../lib/runtime';
 import type { CheckPayload } from '../lib/scheduleCheck';
 
 export function Overview({ live, now }: { live: LiveState; now: number }) {
@@ -33,7 +33,6 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const hasPoint = !!live.data?.time;
   const info = usePoll<DeviceInfo>('/api/devices', 60_000).data;
   const events = usePoll<EventsPayload>('/api/events?days=7', 60_000).data;
-  const avgLoad = useAvgLoad();
   const planned = usePoll<OutagePayload>('/api/outage-schedule', 300_000);
   const outagesByDefault = planned.data?.show ?? false;          // before the layout was ever saved: the card's own setting
   const solar = usePoll<ForecastPayload>('/api/forecast', 900_000);
@@ -55,10 +54,11 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const monthEvents = usePoll<EventsPayload>(has('outagestats') ? '/api/events?days=62' : null, 300_000).data;
   const check = usePoll<CheckPayload>(has('schedulecheck') ? '/api/outage-schedule/check' : null, 600_000);
   const fullIn = useFullCharge(fields, info);
+  const load = useRuntimeLoad(fields);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
   const since = events?.outage_now?.start;
-  const floor = info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc;
-  const h = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, fields?.total_load_power);
+  const floor = info?.backup.floor_pct;
+  const h = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, runtimeLoad(fields));
 
   const render = (id: string) => {
     switch (id) {
@@ -68,7 +68,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
         return <div class="diagram-wrap">{fields ? diagram : live.error ? <div class="diagram-error">{diagram}</div> : <Skeleton h={420} />}</div>;
       }
       case 'battery':
-        return fields ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} avgLoad={avgLoad} />} />
+        return fields ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} load={load} />} />
           : <Card title="Battery"><Skeleton h={56} /></Card>;
       case 'gauges': return <GaugeBars fields={fields} settings={sched.data} error={sched.error} />;
       case 'grid': return <GridCard f={fields} events={events} vmin={vmin} vmax={vmax} />;

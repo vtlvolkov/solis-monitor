@@ -25,6 +25,8 @@ import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import faults
+
 log = logging.getLogger("solis-notify")
 
 
@@ -157,7 +159,7 @@ class Alerts:
     def events(self, events: list[dict], vals: dict) -> None:
         now = self.clock()
         for ev in events:
-            soc, load = ev.get("soc"), ev.get("load")
+            soc, load = ev.get("soc"), faults.runtime_load(vals) or ev.get("load")
             if ev["kind"] == "outage" and ev["state"] == "start":
                 self.outage = (now, soc)
                 self.soc_sent = {lvl for lvl in self.soc_levels if soc is not None and soc <= lvl}
@@ -187,7 +189,7 @@ class Alerts:
         crossed = [lvl for lvl in self.soc_levels if soc <= lvl and lvl not in self.soc_sent]
         if crossed:
             self.soc_sent.update(crossed)
-            load = vals.get("total_load_power")
+            load = faults.runtime_load(vals)
             self.send(f"🔋 Battery at {_pct(soc)} during the outage: "
                       f"{fmt_runtime(self._runtime(soc, load))} left at {self._kw(load)}.")
 

@@ -12,7 +12,7 @@ import { locale, t, tp } from '../lib/i18n';
 import type { LiveState } from '../lib/live';
 import { usePoll, type EventItem, type EventsPayload } from '../lib/poll';
 import type { PeriodPayload } from '../lib/scheduleCheck';
-import { formatHours, gridLost, runtimeHours } from '../lib/runtime';
+import { formatHours, gridLost, runtimeHours, runtimeLoad } from '../lib/runtime';
 import { kwh } from '../lib/format';
 
 const RANGES = [7, 30, 90] as const;
@@ -75,8 +75,8 @@ export function Events({ live, now }: { live: LiveState; now: number }) {
   const f = live.data?.fields;
   const lost = !!live.data?.time && (gridLost(f) || !!raw?.outage_now);
   const activeAlarms = info?.inverter.alarms ?? [];
-  const floor = info?.backup.eps_dod_pct ?? info?.battery.overdischarge_soc;
-  const h = runtimeHours(f?.battery_soc, floor, info?.battery.capacity_kwh, f?.total_load_power);
+  const floor = info?.backup.floor_pct;
+  const h = runtimeHours(f?.battery_soc, floor, info?.battery.capacity_kwh, runtimeLoad(f));
   const stats = data ? outageStats(data.outages) : null;
   const bounds: Bounds = day && data?.start != null && data.stop != null ? { start: data.start, stop: data.stop } : null;
 
