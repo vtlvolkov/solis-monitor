@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.19.2"
+version: "0.20.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,9 +36,9 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  power-flow drawings without the text
+  the off-grid floor can be changed
 
-  - The sentence under Diagram, House, River and Day dial is gone, on the Overview and the TV page
-  - The drawings are larger instead: all five now have exactly the same size
+  - Settings → Battery: Off-grid floor (register 43137) can be changed, like the other battery limits: at least 10%, above the force-charge SOC and below the max charge SOC
+  - Make the first change a small one while watching the inverter display or SolisCloud: writing this register has not been tried on a real inverter yet
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
