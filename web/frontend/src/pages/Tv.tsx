@@ -6,7 +6,7 @@ import type { OutagePayload } from '../lib/outages';
 import type { CostPayload } from '../components/OverviewCards';
 import { useSavedLayout } from '../components/OverviewEditor';
 import { PowerFlow } from '../components/PowerFlow';
-import { Runtime, useFullCharge, useRuntimeLoad } from '../components/Runtime';
+import { Runtime, useFullCharge } from '../components/Runtime';
 import { TimeChart } from '../charts/TimeChart';
 import { POWER, REFRESH_MS, readRange, useFetch } from './Charts';
 import { RANGES, type HistoryPayload, type Range } from '../lib/api';
@@ -65,10 +65,10 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
   const hist = useFetch<HistoryPayload>(`/api/history?fields=${FIELDS}&range=${range}&every=auto&agg=mean`, REFRESH_MS[range]);
   const h = hist.data;
   const fullIn = useFullCharge(fields, info);
-  const load = useRuntimeLoad(fields);
+  const load = runtimeLoad(fields);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
   const floor = info?.backup.floor_pct;
-  const hoursLeft = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, runtimeLoad(fields));
+  const hoursLeft = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, load);
   const chart = (title: string, series: typeof POWER, height: number, opts: { zeroLine?: boolean; minY?: number; maxY?: number; fill?: boolean } = {}) => (
     <Card title={title} class={`chart-card ${opts.fill ? 'chart-fill' : ''}`}>
       {h ? <TimeChart data={h} series={series} height={height} font={18} inline {...opts} />
@@ -81,7 +81,7 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
     : <Skeleton h={560} />}</div>;
   const bars = <GaugeBars fields={fields} settings={sched.data} error={sched.error} />;
   const battery = fields
-    ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} load={load} />} />
+    ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} />} />
     : <Card title="Battery"><Skeleton h={100} /></Card>;
   const today = <div class="tv-today">{fields ? <TodayRow fields={fields} /> : <Card title="Today"><Skeleton h={60} /></Card>}</div>;
   const power_ = chart('Power flows', POWER, 400, { zeroLine: true, fill: true });     // fills the rest of the column, so it ends level with the left one
@@ -111,7 +111,7 @@ export function Tv({ live, now }: { live: LiveState; now: number }) {
           <div class="banner banner-bad outage-banner" role="alert" data-testid="outage-banner">
             <strong>{t('Grid outage')}</strong>
             <span>{t('Running on battery')} · {fields?.battery_soc == null ? '--' : Math.round(fields.battery_soc) + '%'} ·
-              {' '}{t('≈ {h} left at {load}', { h: formatHours(hoursLeft), load: power(runtimeLoad(fields)) })}</span>
+              {' '}{t('≈ {h} left at {load}', { h: formatHours(hoursLeft), load: power(load) })}</span>
           </div>
         )}
         <div class="tv-grid">
