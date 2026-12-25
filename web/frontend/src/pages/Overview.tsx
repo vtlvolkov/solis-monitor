@@ -15,12 +15,12 @@ import { AddCardsDialog, EditBar, FlowPicker, LayoutColumns, useLayoutEditor, us
 import type { OutagePayload } from '../lib/outages';
 import type { SettingsPayload } from '../lib/settings';
 import { GaugeBars } from '../components/GaugeBars';
-import { Runtime, useFullCharge, useRuntimeLoad } from '../components/Runtime';
+import { Runtime, useFullCharge } from '../components/Runtime';
 import { PowerFlow } from '../components/PowerFlow';
 import type { HistoryPayload } from '../lib/api';
 import type { DeviceInfo } from '../lib/devices';
 import { DEFAULT_FLOW } from '../lib/flowStyle';
-import { ago, clockTime } from '../lib/format';
+import { ago, clockTime, power } from '../lib/format';
 import { t } from '../lib/i18n';
 import { addCard, defaultLayout, onPage } from '../lib/layout';
 import type { LiveState } from '../lib/live';
@@ -54,11 +54,11 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const monthEvents = usePoll<EventsPayload>(has('outagestats') ? '/api/events?days=62' : null, 300_000).data;
   const check = usePoll<CheckPayload>(has('schedulecheck') ? '/api/outage-schedule/check' : null, 600_000);
   const fullIn = useFullCharge(fields, info);
-  const load = useRuntimeLoad(fields);
+  const load = runtimeLoad(fields);
   const outage = hasPoint && (gridLost(fields) || !!events?.outage_now);
   const since = events?.outage_now?.start;
   const floor = info?.backup.floor_pct;
-  const h = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, runtimeLoad(fields));
+  const h = runtimeHours(fields?.battery_soc, floor, info?.battery.capacity_kwh, load);
 
   const render = (id: string) => {
     switch (id) {
@@ -68,7 +68,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
         return <div class="diagram-wrap">{fields ? diagram : live.error ? <div class="diagram-error">{diagram}</div> : <Skeleton h={420} />}</div>;
       }
       case 'battery':
-        return fields ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} load={load} />} />
+        return fields ? <BatteryCard fields={fields} fullIn={fullIn} extra={<Runtime live={live} info={info} />} />
           : <Card title="Battery"><Skeleton h={56} /></Card>;
       case 'gauges': return <GaugeBars fields={fields} settings={sched.data} error={sched.error} />;
       case 'grid': return <GridCard f={fields} events={events} vmin={vmin} vmax={vmax} />;
@@ -106,7 +106,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
         <div class="banner banner-bad outage-banner" role="alert" data-testid="outage-banner">
           <strong>{since ? t('Grid outage since {time} ({ago})', { time: clockTime(since), ago: ago((now - Date.parse(since)) / 1000) }) : t('Grid outage')}</strong>
           <span>{t('Running on battery')} · {fields?.battery_soc == null ? '--' : Math.round(fields.battery_soc) + '%'} ·
-            {' '}{t('≈ {h} left at the current load', { h: formatHours(h) })}</span>
+            {' '}{t('≈ {h} left at {load}', { h: formatHours(h), load: power(load) })}</span>
         </div>
       )}
       {live.data && !hasPoint && !live.error && (

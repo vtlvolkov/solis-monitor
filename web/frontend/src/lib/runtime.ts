@@ -17,19 +17,8 @@ export function runtimeHours(socPct: number | null | undefined, floorPct: number
   return usableKwh / (loadW / 1000);
 }
 
-/** History request behind the 15-minute averages: 1-minute points, the shortest range the API offers. */
-export const recentUrl = (field: string) => `/api/history?fields=${field}&range=1h&every=1m&agg=mean`;
-
-/** Average load over the last 15 minutes. */
-export function recentLoad(t: number[], watts: (number | null)[], nowS: number): number | null {
-  return mean(watts.filter((_, i) => t[i] >= nowS - 900));
-}
-
-/** What the battery supplied on average over the last 15 minutes, leaving out the time it did not (before the outage, sun). */
-export function recentDraw(t: number[], watts: (number | null)[], nowS: number): number | null {
-  const w = mean(watts.filter((v, i) => t[i] >= nowS - 900 && ok(v) && v <= -20));
-  return w == null ? null : -w;
-}
+/** The last hour of battery power for chargeRate: 1-minute points, the shortest range the API offers. */
+export const RECENT_BATTERY_URL = '/api/history?fields=battery_power_signed&range=1h&every=1m&agg=mean';
 
 /** Average charging power over the last 15 minutes, leaving out the time it was not charging (just started, a pause). */
 export function chargeRate(t: number[], watts: (number | null)[], nowS: number): number | null {
@@ -75,5 +64,6 @@ export function batteryDraw(f: Fields | null | undefined): number | null {
   return gridLost(f) && w >= 20 ? w : null;
 }
 
-/** The W a runtime estimate divides by right now. Same rule as the poller's faults.runtime_load. */
+/** The W every runtime estimate on the pages divides by: the live reading, never an average, so the estimate follows a
+ * change in load at the next poll and is the same everywhere. Same rule as the poller's faults.runtime_load. */
 export const runtimeLoad = (f: Fields | null | undefined): number | null => batteryDraw(f) ?? f?.total_load_power ?? null;

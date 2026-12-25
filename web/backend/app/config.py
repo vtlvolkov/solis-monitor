@@ -62,6 +62,6 @@ class Settings:
     tariff_night: float | None = field(default_factory=lambda: _float(os.getenv("TARIFF_NIGHT")))
     tariff_night_start: str = field(default_factory=lambda: os.getenv("TARIFF_NIGHT_START", "23:00") or "23:00")
     tariff_night_end: str = field(default_factory=lambda: os.getenv("TARIFF_NIGHT_END", "07:00") or "07:00")
-    stream_interval_s: float = field(default_factory=lambda: float(os.getenv("STREAM_INTERVAL_S", "10")))
+    stream_interval_s: float = field(default_factory=lambda: float(os.getenv("STREAM_INTERVAL_S", "5")))
     static_dir: str = field(default_factory=lambda: os.getenv(
         "STATIC_DIR", os.path.join(os.path.dirname(__file__), "..", "static")))
