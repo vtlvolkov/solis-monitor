@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.21.1"
+version: "0.21.2"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,10 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  more careful battery runtime estimates in a power cut
+  one battery runtime estimate everywhere, at the current load
 
-  - Backup runtime counts down to the highest of the three discharge floors (over-discharge SOC, backup output, off-grid), because Solis does not say which one an inverter follows
-  - During a power cut it uses what the battery really supplies, including the inverter's own use, instead of the house load only: expect a shorter, more realistic time
-  - The same on the Overview, TV and Events pages, in Telegram, Home Assistant (MQTT) and MCP; the Battery runtime card and the planned-outage warnings use the new floor too
+  - The Battery card, the red outage banner, the TV page and the Events page show the same backup runtime; the card used a 15-minute average and the banner the live load, so they could differ by hours
+  - The estimate follows the current load: a change shows within about 15 seconds. Expect it to jump while a kettle or another large appliance runs
+  - The outage banner on the Overview names the load it counts with
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
