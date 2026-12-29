@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.21.2"
+version: "0.22.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,10 +36,11 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  one battery runtime estimate everywhere, at the current load
+  a power outages trend on the Events page
 
-  - The Battery card, the red outage banner, the TV page and the Events page show the same backup runtime; the card used a 15-minute average and the banner the live load, so they could differ by hours
-  - The estimate follows the current load: a change shows within about 15 seconds. Expect it to jump while a kettle or another large appliance runs
-  - The outage banner on the Overview names the load it counts with
+  - Events shows the Power outages trend for the last 7, 30 or 90 days: hours without grid for each day, with a 7-day average on 30 and 90 days
+  - Above it: the time without grid per day compared with the period before, the worst day, the days without outages and the lowest battery. Click a bar to open that day
+  - It replaces Schedule vs reality on this page, with its planned and actual times for a single day. The Overview card (add it with Customize) and the weekly Telegram report still compare the schedule with what happened
+  - The list of outages below is now called Outage history
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
