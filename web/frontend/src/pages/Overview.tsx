@@ -27,6 +27,7 @@ import type { LiveState } from '../lib/live';
 import { usePoll, type EventsPayload } from '../lib/poll';
 import { formatHours, gridLost, runtimeHours, runtimeLoad } from '../lib/runtime';
 import type { CheckPayload } from '../lib/scheduleCheck';
+import type { CalendarPayload } from '../lib/day';
 
 export function Overview({ live, now }: { live: LiveState; now: number }) {
   const fields = live.data?.fields ?? null;
@@ -52,6 +53,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
   const night = usePoll<NightPayload>(has('nightsavings') || has('nightplan') ? '/api/night-charging' : null, 300_000);
   const runtime = usePoll<RuntimePayload>(has('runtime') ? '/api/battery-runtime' : null, 120_000);
   const monthEvents = usePoll<EventsPayload>(has('outagestats') ? '/api/events?days=62' : null, 300_000).data;
+  const calendar = usePoll<CalendarPayload>(has('outagestats') ? '/api/events/calendar' : null, 3_600_000);
   const check = usePoll<CheckPayload>(has('schedulecheck') ? '/api/outage-schedule/check' : null, 600_000);
   const fullIn = useFullCharge(fields, info);
   const load = runtimeLoad(fields);
@@ -85,7 +87,7 @@ export function Overview({ live, now }: { live: LiveState; now: number }) {
       case 'nightsavings': return <NightSavingsCard p={night.data} error={night.error} />;
       case 'nightplan': return <NightPlanCard p={night.data} error={night.error} />;
       case 'runtime': return <BatteryRuntimeCard p={runtime.data} error={runtime.error} />;
-      case 'outagestats': return <OutageMonthCard events={monthEvents} now={now} />;
+      case 'outagestats': return <OutageMonthCard events={calendar.data || calendar.error ? monthEvents : null} firstDay={calendar.data?.first_day ?? null} now={now} />;
       case 'schedulecheck': return <ScheduleCheckCard p={check.data} error={check.error} />;
       default: return null;
     }

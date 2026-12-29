@@ -1,45 +1,45 @@
-// Outages this month (Overview card): pure sums over the outages of /api/events. Each outage is cut at local
-// midnights, so one that runs past midnight counts towards both days (and both months).
+// Outages this month (Overview card): pure sums over the outages of /api/events. An outage that runs past midnight
+// counts towards both days (and both months), see outageDays.ts.
+import { changePct, outageDays, perDay, totalSeconds, type OutageDay } from './outageDays';
 import type { EventItem } from './poll';
 
 export interface OutageMonth {
   count: number;                 // outages that started this month (or were going on when it began)
   seconds: number;               // time without grid inside this month
   longest: { seconds: number; start: string } | null;
-  lowest: { soc: number; start: string } | null;   // the lowest battery reached at an outage's end
-  perDay: number[];              // seconds without grid per day of the month, index 0 = the 1st
+  lowest: { soc: number; end: string } | null;     // the lowest battery at an outage's end, and when that was
+  days: OutageDay[];             // every day of the month, those to come included
   ongoing: boolean;
-  sharePct: number;              // time without grid, % of the month so far (of the whole month for a past one)
+  sharePct: number;              // time without grid, % of the month so far (of its known part)
+  perDay: number | null;         // seconds without grid per day so far
+  prevPerDay: number | null;     // the same for the whole month before; null if it is not all known
+  changePct: number | null;
 }
 
-const dayStart = (y: number, m: number, d: number) => new Date(y, m, d).getTime();
-
-/** Sums for the local month that contains `now` (month offset -1 = the month before). */
-export function outageMonth(outages: EventItem[], now: number, offset = 0): OutageMonth {
+/** Sums for the local month that contains `now`. `outages` should reach back to the 1st of the month before. */
+export function outageMonth(outages: EventItem[], now: number, firstDay: string | null): OutageMonth {
   const ref = new Date(now);
-  const y = ref.getFullYear(), m = ref.getMonth() + offset;
-  const from = dayStart(y, m, 1), to = dayStart(y, m + 1, 1);
-  const days = Math.round((to - from) / 86_400_000);
-  const out: OutageMonth = { count: 0, seconds: 0, longest: null, lowest: null, perDay: Array(days).fill(0), ongoing: false, sharePct: 0 };
+  const first = (m: number) => new Date(ref.getFullYear(), ref.getMonth() + m, 1);
+  const length = (m: number) => new Date(ref.getFullYear(), ref.getMonth() + m + 1, 0).getDate();
+  const from = first(0).getTime();
+  const days = outageDays(outages, first(0), length(0), now, firstDay);
+  const before = outageDays(outages, first(-1), length(-1), now, firstDay);
+  const mean = perDay(days, now), prev = before.every((d) => d.known) ? perDay(before, now) : null;
+  const seconds = Math.round(totalSeconds(days));
+  const out: OutageMonth = {
+    count: 0, seconds, longest: null, lowest: null, days, ongoing: false,
+    sharePct: mean != null ? Math.round((mean / 86_400) * 100) : 0,
+    perDay: mean, prevPerDay: prev, changePct: changePct(mean, prev),
+  };
   for (const o of outages) {
     if (!o.start) continue;
     const a = Date.parse(o.start), b = o.end ? Date.parse(o.end) : now;
-    if (b <= from || a >= to) continue;
+    if (b <= from || a >= now) continue;
     out.count += 1;
     if (o.ongoing) out.ongoing = true;
-    const s = Math.max(a, from), e = Math.min(b, to, now);
-    out.seconds += Math.max(0, e - s) / 1000;
-    for (let d = 0; d < days; d++) {                       // the share of each day
-      const ds = dayStart(y, m, d + 1), de = dayStart(y, m, d + 2);
-      const lo = Math.max(s, ds), hi = Math.min(e, de);
-      if (hi > lo) out.perDay[d] += (hi - lo) / 1000;
-    }
     const len = (b - a) / 1000;
     if (!out.longest || len > out.longest.seconds) out.longest = { seconds: len, start: o.start };
-    if (o.soc_end != null && (!out.lowest || o.soc_end < out.lowest.soc)) out.lowest = { soc: o.soc_end, start: o.start };
+    if (o.end && o.soc_end != null && (!out.lowest || o.soc_end < out.lowest.soc)) out.lowest = { soc: o.soc_end, end: o.end };
   }
-  out.seconds = Math.round(out.seconds);
-  const elapsed = (Math.min(now, to) - from) / 1000;
-  out.sharePct = elapsed > 0 ? Math.round((out.seconds / elapsed) * 100) : 0;
   return out;
 }

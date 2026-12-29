@@ -83,8 +83,10 @@ export const UK: Record<string, string> = {
   "Longest": "Найдовше",
   "Lowest battery": "Найнижчий заряд",
   "Hours without grid per day": "Години без мережі за день",
-  "Last month: {n} {outages}, {dur} without grid": "Минулого місяця: {n} {outages}, {dur} без мережі",
-  "outage|outages": "відключення|відключення|відключень",
+  "{dur} without grid per day on average": "у середньому {dur} без мережі за день",
+  "{dur} without grid per day, the same as last month": "{dur} без мережі за день, як і минулого місяця",
+  "{dur} without grid per day, {pct}% more than last month ({prev})": "{dur} без мережі за день, на {pct}% більше, ніж минулого місяця ({prev})",
+  "{dur} without grid per day, {pct}% less than last month ({prev})": "{dur} без мережі за день, на {pct}% менше, ніж минулого місяця ({prev})",
   // --- night-charging cards (Battery savings, Night charge plan)
   "Battery savings": "Економія від батареї",
   "What charging at the night rate and using it in the day zone saved.": "Скільки заощадила зарядка за нічним тарифом і використання цієї енергії вдень.",
