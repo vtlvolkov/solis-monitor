@@ -112,7 +112,7 @@ Inverter, battery (with temperature, BMS limits and fault codes), data logger an
 
 ![Events](docs/img/events.png)
 
-Every grid outage with its start, duration and battery level before and after, plus alarms with decoded fault names, for 7 to 90 days or a single day. **Grid quality** shows how often the voltage and frequency left the standard's band. A red banner and a runtime estimate appear on the Overview during an outage.
+The outage trend (hours without grid per day, against the period before), every grid outage with its start, duration and battery level before and after, plus alarms with decoded fault names, for 7 to 90 days or a single day. **Grid quality** shows how often the voltage and frequency left the standard's band. A red banner and a runtime estimate appear on the Overview during an outage.
 
 ### Electricity cost
 
