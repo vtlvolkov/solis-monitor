@@ -34,7 +34,7 @@ describe('power outages trend', () => {
   });
   it('has a 7-day average for whole days only', () => {
     const m = outageTrend([o('2026-12-12T00:00:00+02:00', '2026-12-12T07:00:00+02:00')], NOW, 7, null);
-    expect(m.days.map((d) => d.avg7)).toEqual([H, H, H, H, H, 0, null]);
+    expect(m.avg7).toEqual([H, H, H, H, H, 0, null]);
   });
   it('leaves out the days before the first reading', () => {
     const m = outageTrend([o('2026-12-18T12:00:00+02:00', '2026-12-18T17:00:00+02:00')], NOW, 7, '2026-12-18');
@@ -42,7 +42,7 @@ describe('power outages trend', () => {
     expect([m.known, m.clear]).toEqual([3, 2]);
     expect(m.perDay).toBe(2 * H);                                             // 5 h over 2.5 days
     expect(m.changePct).toBeNull();
-    expect(m.days.every((d) => d.avg7 == null)).toBe(true);
+    expect(m.avg7.every((s) => s == null)).toBe(true);
   });
   it('is not thrown off by the clock change or an outage with no known start', () => {
     const m = outageTrend([o('2026-10-25T00:00:00+03:00', '2026-10-26T00:00:00+02:00'), o(null, '2026-10-24T10:00:00+03:00', 50)],
