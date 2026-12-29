@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.22.0"
+version: "0.22.1"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,11 +36,11 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  a power outages trend on the Events page
+  Outages this month matches the outage trend on Events
 
-  - Events shows the Power outages trend for the last 7, 30 or 90 days: hours without grid for each day, with a 7-day average on 30 and 90 days
-  - Above it: the time without grid per day compared with the period before, the worst day, the days without outages and the lowest battery. Click a bar to open that day
-  - It replaces Schedule vs reality on this page, with its planned and actual times for a single day. The Overview card (add it with Customize) and the weekly Telegram report still compare the schedule with what happened
-  - The list of outages below is now called Outage history
+  - The Overview card Outages this month compares the time without grid per day with last month, so a month that is still going compares fairly. Last month's totals are no longer shown
+  - Its bars have an hour scale, and a click on one opens that day on the Events page
+  - The lowest battery has the same date on the Overview and on Events: the day the outage ended
+  - Days before the first reading are marked and left out of the averages and of the share of the month
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
