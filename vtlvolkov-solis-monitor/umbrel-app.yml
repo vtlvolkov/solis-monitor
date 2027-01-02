@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Solis Monitor
-version: "0.22.1"
+version: "0.23.0"
 tagline: Live dashboard, history and alerts for Solis hybrid inverters
 icon: https://raw.githubusercontent.com/vtlvolkov/solis-monitor/main/vtlvolkov-solis-monitor/icon.svg
 description: >-
@@ -36,11 +36,13 @@ path: ""
 defaultUsername: admin
 deterministicPassword: true
 releaseNotes: |-
-  Outages this month matches the outage trend on Events
+  a Grid meter page for your electricity meter's readings
 
-  - The Overview card Outages this month compares the time without grid per day with last month, so a month that is still going compares fairly. Last month's totals are no longer shown
-  - Its bars have an hour scale, and a click on one opens that day on the Events page
-  - The lowest battery has the same date on the Overview and on Events: the day the outage ended
-  - Days before the first reading are marked and left out of the averages and of the share of the month
+  - Cost has a new tab, Grid meter: type in what your electricity meter shows (day, night and the total) and see whether it agrees with what the inverter counted, for each period and overall
+  - It tells apart a meter that counts more or less than the inverter, and one whose total is right but whose day and night are not
+  - The newest reading is ready for your supplier: copy all the numbers or just one, and mark the reading as sent. Nothing is sent anywhere by itself
+  - Before a reading is saved, likely typos are pointed out: a number that does not fit, day and night swapped, or a total that does not add up
+  - Old readings can be added with their date, changed and deleted, and exported as CSV. Changes need the Settings login
+  - A new Overview card, Grid meter, shows about what the meter should read now. Add it with Customize
 submitter: vtlvolkov
 submission: https://github.com/vtlvolkov/solis-monitor
