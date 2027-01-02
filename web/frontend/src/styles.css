@@ -1039,3 +1039,72 @@ i.ok { background: var(--c-ok); }
 
 /* Weekly report (Settings): the message as Telegram shows it */
 .report-preview { margin: 12px 0 0; padding: 12px; font: inherit; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 10px; }
+
+/* ---------------------------------------------------------------- grid meter (Cost → Grid meter, Overview card) */
+.grid-meter .card + .card, .grid-meter .meter-top + .card { margin-top: 14px; }
+.meter-top { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.meter-top .card { margin: 0; height: 100%; }
+.meter-top > .meter-form-card { min-width: 0; }
+@media (min-width: 900px) {                                  /* phones get the form first: that is what one stands at the meter with */
+  .meter-top:not(.single) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .meter-top:not(.single) > .meter-form-card { order: 2; }
+}
+.meter-top.single { max-width: 560px; }
+.meter-hint { margin-top: 12px; }
+.meter-hint:first-child { margin: 0 0 12px; }
+.meter-hint:empty { display: none; }
+.meter-review { margin-top: 12px; box-shadow: none; }
+.meter-read { display: grid; gap: 10px; margin-bottom: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.meter-read.n1 { grid-template-columns: minmax(0, 1fr); }
+.meter-read button { background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; text-align: left; cursor: pointer; }
+.meter-read button:hover { border-color: #4a4e55; }
+.meter-read button:focus-visible { outline: 2px solid var(--c-inverter); outline-offset: 2px; }
+.meter-read b { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.05em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.meter-read span { color: var(--c-muted); font-size: 0.8rem; }
+.meter-read.n3 button:last-child { grid-column: 1 / -1; }
+@media (min-width: 620px) {
+  .meter-read.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .meter-read.n3 button:last-child { grid-column: auto; }
+}
+.meter-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.meter-manual { width: 100%; margin-top: 10px; padding: 8px 12px; font: inherit; color: var(--c-text); background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 10px; }
+.meter-ok { color: var(--c-ok); }
+.meter-warn { color: var(--c-warn); }
+.meter-bad { color: var(--c-danger); }
+.meter-grid-1 { grid-template-columns: minmax(0, 1fr); }
+.meter-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.meter-split { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .meter-split:not(.single) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; } }
+.meter-verdict { display: flex; gap: 12px; align-items: flex-start; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: var(--c-surface2); }
+.meter-verdict i { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--c-muted); }
+.meter-verdict strong { display: block; font-size: 1.1rem; }
+.meter-verdict span { color: var(--c-muted); font-size: 0.86rem; line-height: 1.45; }
+.meter-verdict.ok i { background: var(--c-ok); }
+.meter-verdict.warn i { background: var(--c-warn); }
+.meter-verdict.warn strong { color: var(--c-warn); }
+.meter-verdict.bad i { background: var(--c-danger); }
+.meter-verdict.bad strong { color: var(--c-danger); }
+.meter-cmp { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.meter-cmp th { color: var(--c-muted); font-weight: 600; font-size: 0.82rem; text-align: right; padding: 6px 6px; }
+.meter-cmp td { text-align: right; padding: 9px 6px; border-top: 1px solid var(--c-border); white-space: nowrap; }
+.meter-cmp th:first-child, .meter-cmp td:first-child { text-align: left; padding-left: 0; }
+.meter-cmp th:last-child, .meter-cmp td:last-child { padding-right: 0; }
+.meter-cmp .sum td { font-weight: 700; }
+.meter-bars { width: 100%; height: auto; display: block; }
+rect.meter-bar { fill: var(--c-grid); }
+rect.meter-inv { fill: var(--c-inverter); }
+i.meter-bar { background: var(--c-grid); }
+i.meter-inv { background: var(--c-inverter); }
+.meter-pct { fill: var(--c-text); }
+.meter-pct.warn { fill: var(--c-warn); }
+.meter-pct.bad { fill: var(--c-danger); }
+.meter-table .link { padding: 0 2px; }
+.meter-unit { margin-left: auto; }
+.grid-meter .cost-export { margin-left: 0; }
+.meter-read button { align-content: start; }
+@media (min-width: 900px) { .meter-top.open { align-items: start; } }
+@media (max-width: 620px) {
+  .meter-wide { display: none; }
+  .meter-table th, .meter-table td { padding-left: 2px; padding-right: 2px; }
+  .meter-bars .axis-text { font-size: 17px; }
+}

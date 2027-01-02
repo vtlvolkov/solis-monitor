@@ -25,6 +25,10 @@ COST_COLUMNS = ("date", "kwh", "day_kwh", "night_kwh", "cost", "day_cost", "nigh
                 "load_kwh", "export_kwh", "pv_kwh", "charge_kwh", "discharge_kwh")
 
 
+METER_COLUMNS = ("time", "day", "night", "total", "meter_kwh", "inverter_kwh", "difference_kwh", "meter_day_kwh", "inverter_day_kwh",
+                 "meter_night_kwh", "inverter_night_kwh", "cost", "currency", "sent")
+
+
 def _bad(msg: str) -> HTTPException:
     return HTTPException(status_code=400, detail=msg)
 
@@ -218,5 +222,23 @@ def build(ctx: Context, api: dict) -> APIRouter:
                     continue
                 yield rows.line([d["date"], *(rows.num(d.get(c)) for c in COST_COLUMNS[1:]), body["tariff"]["currency"]])
         return StreamingResponse(gen(), media_type="text/csv; charset=utf-8", headers=_attachment(f"solis{_site(ctx)}-cost-{body['month']}.csv"))
+
+    @r.get("/api/export/meter.csv")
+    async def api_export_meter(sep: str = Query(",")):
+        """The Grid meter page's table: one row per reading, oldest first, with the period since the one before."""
+        sp = parse_sep(sep)
+        body = await api["meter"]()
+        rows = Rows(sp, s.tz)
+
+        def gen():
+            yield rows.line(METER_COLUMNS)
+            for m in reversed(body["readings"]):
+                p = m["period"] or {}
+                inv = p.get("inverter") or {}
+                diff = None if p.get("kwh") is None or inv.get("kwh") is None else p["kwh"] - inv["kwh"]
+                yield rows.line([rows.local(datetime.fromisoformat(m["at"])), *(rows.num(v) for v in (
+                    m["day"], m["night"], m["total"], p.get("kwh"), inv.get("kwh"), diff, p.get("day"), inv.get("day"),
+                    p.get("night"), inv.get("night"), p.get("cost"))), body["currency"], m["sent"] or ""])
+        return StreamingResponse(gen(), media_type="text/csv; charset=utf-8", headers=_attachment(f"solis{_site(ctx)}-grid-meter.csv"))
 
     return r
