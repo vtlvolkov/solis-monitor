@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { CostBars } from '../charts/CostBars';
 import { Card, ErrorBanner, Header, Skeleton } from '../components/common';
+import { CostTabs } from '../components/MeterCards';
 import { costExportUrl, savedSeparator } from '../lib/export';
 import {
   isDay, isMonth, money, monthOfDay, monthsBetween, shiftMonth, type CostDay, type CostHistoryPayload, type Metric,
@@ -9,7 +10,6 @@ import { kwh } from '../lib/format';
 import { getLang, t, unit } from '../lib/i18n';
 import { describeTariff, formatMoment } from '../lib/tariff';
 import type { LiveState } from '../lib/live';
-import { goTo } from '../lib/nav';
 import { useFetch } from './Charts';
 
 const loc = () => (getLang() === 'uk' ? 'uk-UA' : 'en-US');
@@ -59,7 +59,7 @@ export function CostHistory({ live, now }: { live: LiveState; now: number }) {
     <div class="page cost-history">
       <Header live={live} now={now} title="Electricity cost" />
       <div class="cost-nav">
-        <button type="button" class="link" onClick={() => goTo('overview')} data-testid="cost-back">← {t('Overview')}</button>
+        <CostTabs on="cost" />
         {data?.configured && shown && (
           <div class="month-picker" role="group" aria-label={t('Month')}>
             <button type="button" class="btn btn-small" disabled={months.indexOf(shown) <= 0} onClick={() => pick(shiftMonth(shown, -1))}

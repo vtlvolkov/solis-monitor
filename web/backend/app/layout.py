@@ -11,7 +11,7 @@ log = logging.getLogger("solis-web")
 # Every card the Overview can show; web/frontend/src/lib/layout.ts has the same list (layout.test.ts checks it).
 CARD_IDS = ("flow", "battery", "gauges", "grid", "outages", "schedule", "today", "cost",
             "power", "selfsufficiency", "events", "health", "heatmap", "forecast", "nightsavings", "nightplan",
-            "runtime", "outagestats", "schedulecheck")
+            "runtime", "outagestats", "schedulecheck", "meter")
 COLUMNS = ("left", "right")
 # How the power-flow card is drawn; the first one is the default. lib/flowStyle.ts has the same list (checked there too).
 FLOW_STYLES = ("classic", "nodes", "house", "river", "dial")

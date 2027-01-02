@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ApiError, postJson } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { asText, FUNCTIONS, MAX_COUNT, parseRead, rows, type DebugReply, type FunctionCode } from '../lib/debug';
 import { t } from '../lib/i18n';
 import { Card } from './common';
@@ -7,17 +8,6 @@ import { Card } from './common';
 const KEEP = 10;                                  // exchanges kept on screen; they are not stored anywhere
 
 type Exchange = DebugReply & { at: string };
-
-/** Copies through a temporary text box and the browser's own copy command; false when that is refused too. */
-function copyBySelection(text: string): boolean {
-  const box = document.createElement('textarea');
-  box.value = text;
-  box.setAttribute('readonly', '');
-  box.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-  document.body.appendChild(box);
-  box.select();
-  try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); }
-}
 
 /**
  * Reads registers by hand and shows the request and the answer, for finding out what the inverter reports.
@@ -53,15 +43,10 @@ export function DebugCard() {
   const onSubmit = (e: Event) => { e.preventDefault(); read(fn, address, count); };
   const current = history[shown];
 
-  // navigator.clipboard only exists on https:// and localhost, and the dashboard is usually plain http:// on a home
-  // network, so fall back to the old selection copy, and finally to a box the text can be copied from by hand.
   const copy = async () => {
     if (!current) return;
     const text = asText(current);
-    try {
-      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); setCopied(true); setManual(null); return; }
-    } catch { /* try the next way */ }
-    if (copyBySelection(text)) { setCopied(true); setManual(null); } else { setManual(text); }
+    if (await copyText(text)) { setCopied(true); setManual(null); } else { setManual(text); }   // the last way: a box to copy from by hand
   };
 
   const edit = (set: (v: string) => void) => (e: Event) => { set((e.target as HTMLInputElement).value); setError(null); };

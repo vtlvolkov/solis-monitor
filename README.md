@@ -120,6 +120,10 @@ The outage trend (hours without grid per day, against the period before), every 
 
 Open it from the cost card on the Overview. Every day is priced with the rates that applied at that time, split into day and night zones; pick a day for its details.
 
+The **Grid meter** tab keeps your electricity meter's readings: copy the latest ones for your supplier, and see whether the meter agrees with what the inverter counted.
+
+![Grid meter](docs/img/meter.png)
+
 ### On your phone
 
 <img src="docs/img/mobile.png" width="270" alt="Phone layout">

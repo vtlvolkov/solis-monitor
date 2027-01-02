@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import Settings
 from .context import Context, InfluxUnavailable
 from .control import ControlClient
-from .routes import backups, data, export, forecast, grid, health, layout, mqtt, night, outages, report, updates
+from .routes import backups, data, export, forecast, grid, health, layout, meter, mqtt, night, outages, report, updates
 from .routes import settings as settings_routes
 
 log = logging.getLogger("solis-web")
@@ -40,6 +40,7 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
     data_router, api = data.build(ctx)
     updates_router, periodic_check = updates.build(ctx, releases)
     report_router, weekly = report.build(ctx)
+    meter_router, api["meter"] = meter.build(ctx)
     mcp_state: dict = {}
 
     @asynccontextmanager
@@ -108,6 +109,7 @@ def create_app(repo=None, settings: Settings | None = None, now=_now, control=No
     app.include_router(health.build(ctx))
     app.include_router(night.build(ctx))
     app.include_router(report_router)
+    app.include_router(meter_router)
 
     # ------------------------------------------------------------------ MCP (read-only, for agents)
     if s.mcp_token:

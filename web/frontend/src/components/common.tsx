@@ -129,11 +129,12 @@ export function TodayRow({ fields }: { fields: Fields }) {
   );
 }
 
-export type View = 'overview' | 'devices' | 'charts' | 'events' | 'settings' | 'tv' | 'cost' | 'grid';
+export type View = 'overview' | 'devices' | 'charts' | 'events' | 'settings' | 'tv' | 'cost' | 'meter' | 'grid';
 
 export function NavBar({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+  const at = view === 'meter' ? 'cost' : view;            // the Grid meter page is a tab of Cost
   const item = (v: View, label: string, icon: ComponentChildren) => (
-    <button type="button" class={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined}
+    <button type="button" class={at === v ? 'active' : ''} aria-current={at === v ? 'page' : undefined}
             onClick={() => onChange(v)} data-testid={`nav-${v}`}>
       {icon}<span>{t(label)}</span>
     </button>
